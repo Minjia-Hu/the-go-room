@@ -87,7 +87,8 @@ export function LearningPage({ onPractice, catalogVisit, session, onChange, onPl
       <section className="learning-home">
         <div className="ink-hero">
           <div className="ink-hero__title"><h2>一子一气</h2><p>写给第一次拿起棋子的人</p></div>
-          <HeroExercise onStart={startRules} onSurvival={() => openScene(0)} />
+          <HeroExercise onStart={next ? () => onChange(openLearningUnit(session, next)) : startRules}
+            startLabel={next ? (allDone ? '回看最近一课' : '继续学习') : undefined} resumeTitle={next?.title} onSurvival={() => openScene(0)} />
         </div>
         <ScrollContents key={catalogVisit} onPractice={onPractice} completed={completed} chapters={chapters} initialOpen={current} onPlay={onPlay} />
         <LearningProgressPanel progress={session.progress} onContinue={(unit) => onChange(openLearningUnit(session, unit))} onClear={onClear} />

@@ -28,7 +28,11 @@ describe('学习进度跨刷新', () => {
   it('已有五课完成记录时卷壹显示 5 / 5，继续学习直接进入卷贰', () => {
     const completed = Object.fromEntries(['place', 'liberties', 'capture', 'suicide', 'ko'].map(id => [`rules/${id}`, 'guided']))
     window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ version: 1, completed, lastVisited: 'rules/ko' }))
+    window.location.hash = ''
     render(<App />)
+    expect(screen.getByRole('heading', { name: '一子一气' })).toBeTruthy()
+    expect(stored().lastVisited).toBe('rules/ko')
+    fireEvent.click(screen.getByRole('button', { name: /^继续学习：/ }))
     expect(screen.getByRole('heading', { name: /认出哪块棋危险/ })).toBeTruthy()
     openCatalog()
     const spine = screen.getByRole('button', { name: '第壹卷：认识规则' })
@@ -43,6 +47,8 @@ describe('学习进度跨刷新', () => {
     for (let i = 0; i < 3; i++) click('下一步')
     click('先提对方没气的棋，再检查自己的气')
     view.unmount(); view = render(<App />)
+    expect(screen.getByRole('heading', { name: '只剩一只眼：为什么白棋可以下？' })).toBeTruthy()
+    click('比较两只眼')
     expect(screen.getByRole('heading', { name: '两只眼：为什么同一个位置不能下？' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '比较一只眼 · 已完成' })).toBeTruthy()
     for (let i = 0; i < 3; i++) click('下一步')
@@ -95,6 +101,7 @@ describe('学习进度跨刷新', () => {
       click(scene.kind === 'capture' ? '因为提走白棋，空出位置，目标黑块的气增加了' : scene.kind === 'connect' ? '因为直线连成同一块，可以共用整块的气' : '因为与原棋块相连，整块接触到更多空点')
       expect(stored().completed[`independent/${scene.id}`]).toBe(index === 0 ? 'hint' : index === 1 ? 'retry' : 'independent')
       if (index < 5) {
+        click('下一道独立练习')
         view.unmount(); view = render(<App />)
         expect(screen.getByText('第一步：找危险棋块')).toBeTruthy()
         expect(view.container.querySelectorAll('[data-mark]')).toHaveLength(0)
@@ -136,6 +143,7 @@ describe('清除与存储降级', () => {
   })
   it('损坏或未来版本不在初始化时覆盖，提示后仍可以继续学习', () => {
     for (const raw of ['{bad', JSON.stringify({ version: 99, completed: {}, lastVisited: null })]) {
+      window.location.hash = ''
       window.localStorage.setItem(LEARNING_KEY, raw)
       const view = render(<App />)
       expect(screen.getByRole('alert').textContent).toContain('格式不兼容或已损坏')
@@ -151,13 +159,17 @@ describe('清除与存储降级', () => {
     window.localStorage.setItem(LEARNING_KEY, JSON.stringify(original))
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
     const view = render(<App />)
-    openCatalog(); click('清除学习记录'); click('确认清除学习记录')
+    click('清除学习记录'); click('确认清除学习记录')
     expect(screen.getByRole('heading', { name: '已完成 0 / 39 个课程与练习' })).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('恢复旧记录')
     click('从第一课开始'); point(4, 4)
     expect(screen.getByRole('button', { name: '下一课' })).toBeTruthy()
     expect(stored()).toEqual(original)
     view.unmount(); render(<App />)
+    expect(screen.getByRole('heading', { name: '落子' })).toBeTruthy()
+    expect(stored()).toEqual(original)
+    fireEvent.click(screen.getByRole('link', { name: 'The Go Room 首页' }))
+    click('继续学习')
     expect(screen.getByRole('heading', { name: '气' })).toBeTruthy()
   })
   it('浏览器禁止访问存储时不阻止学习', () => {
@@ -200,6 +212,8 @@ it('完成生存末题可进入吃子卷并续读，吃子末题去终局或陪�
   point(2, 3); point(2, 1)
   expect(stored().completed['capture/direction-guided']).toBe('guided')
   view.unmount(); render(<App />)
+  expect(screen.getByRole('heading', { name: '关住白棋的出路' })).toBeTruthy()
+  openCatalog(); click('继续学习')
   expect(screen.getByRole('heading', { name: '一手叫吃两块棋' })).toBeTruthy()
 
   openCatalog(); chapter('吃掉对方的棋'); openLessonCheck('3. 沿着台阶追到边上（征吃）', '换个方向征白棋')

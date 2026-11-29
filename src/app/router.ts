@@ -4,26 +4,28 @@ export type Page = 'lessons' | 'practice' | 'play' | 'replay'
 
 const PAGES: readonly Page[] = ['lessons', 'practice', 'play', 'replay']
 
-/** 把地址栏的 hash(如 "#/play")转成页面名,认不出来时回到教学页。 */
 export function pageFromHash(hash: string): Page {
   const key = hash.replace(/^#\/?/, '')
+  if (key.startsWith('lessons/')) return 'lessons'
   return (PAGES as readonly string[]).includes(key) ? (key as Page) : 'lessons'
 }
 
-/** 当前页面和切换页面的函数。页面名写在地址栏 hash 里,刷新后还在。 */
-export function usePage(): readonly [Page, (page: Page) => void] {
-  const [page, setPage] = useState<Page>(() => pageFromHash(window.location.hash))
+/** 课程地址带稳定的单元 ID；首页和卷目入口不带 ID。 */
+export function usePage() {
+  const [hash, setHash] = useState(() => window.location.hash)
 
   useEffect(() => {
-    const onChange = () => setPage(pageFromHash(window.location.hash))
+    const onChange = () => setHash(window.location.hash)
     window.addEventListener('hashchange', onChange)
     return () => window.removeEventListener('hashchange', onChange)
   }, [])
 
-  const navigate = useCallback((next: Page) => {
-    window.location.hash = `/${next}`
-    setPage(next)
+  const navigate = useCallback((next: Page, unitId?: string) => {
+    const target = next === 'lessons' && unitId ? `#/lessons/${unitId}` : `#/${next}`
+    if (window.location.hash !== target) window.location.hash = target
+    setHash(target)
   }, [])
 
-  return [page, navigate] as const
+  const lessonId = /^#\/?lessons\/(.+)$/.exec(hash)?.[1]
+  return { page: pageFromHash(hash), lessonId, navigate }
 }

@@ -74,7 +74,7 @@ The `dist/` output can be served by a static hosting service. See the [deploymen
 
 Games use a 9×9 board, Chinese area scoring, 7.5 komi for White, and positional superko: a move may not recreate an earlier board position.
 
-Learning records, your place in the lessons, and completed games are saved in the current browser. Refreshing a lesson returns to the beginning of the saved lesson or problem; refreshing Practice returns to its list. Steps within a problem and games in progress do not survive a refresh.
+Learning records, your place in the lessons, and completed games are saved in the current browser. The site opens on the home page, where returning learners can choose to continue. Refreshing a lesson returns to the beginning of that same lesson or problem; refreshing Practice returns to its list. Steps within a problem and games in progress do not survive a refresh.
 
 Clearing browser data removes these records. Account sync and SGF import/export are not currently supported.
 

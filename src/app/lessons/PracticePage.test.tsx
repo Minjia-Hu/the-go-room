@@ -214,7 +214,7 @@ describe('practice hub', () => {
     render(<App />)
     const capture = screen.getByRole('region', { name: '提子' })
     fireEvent.click(within(capture.querySelector('li')!).getByRole('button', { name: /相关讲解/ }))
-    expect(window.location.hash).toBe('#/lessons')
+    expect(window.location.hash).toBe('#/lessons/survival/escape-guided')
     expect(screen.getByRole('button', { name: '教学' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('heading', { name: '给自己的棋找出路' })).toBeTruthy()
     expect(stored().lastVisited).toBe('survival/escape-guided')
