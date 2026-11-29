@@ -13,6 +13,7 @@ export interface PlaceStep {
   readonly goal: string
   /** 算对的落点;'any-legal' 表示任何合法点都算对。 */
   readonly accept: readonly Point[] | 'any-legal'
+  readonly marker?: { readonly point: Point; readonly text: string }
   /** 下在特定错误点时的提示。 */
   readonly hints?: readonly PointHint[]
   /** 其他错误落点的提示。 */
@@ -38,7 +39,14 @@ export interface SelectStep {
   readonly success: string
 }
 
-export type LessonStep = PlaceStep | SelectStep
+export interface VariationStep {
+  readonly kind: 'variation'
+  readonly goal: string
+  readonly button: string
+  readonly setupMoves: readonly Point[]
+}
+
+export type LessonStep = PlaceStep | SelectStep | VariationStep
 
 export interface Lesson {
   readonly id: string

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Lesson } from '../../content/lessons'
 import { Board } from '../board/Board'
 import { BoardLayout } from '../board/BoardLayout'
-import { clickPoint, currentStep, isLessonDone, lessonMarks, startLesson } from './lessonRunner'
+import { beginVariation, clickPoint, currentStep, isLessonDone, lessonMarks, startLesson } from './lessonRunner'
 import type { RuleProgress } from './learningSession'
 export interface LessonPageProps {
   readonly lessons: readonly Lesson[]
@@ -28,6 +28,7 @@ export function LessonPage({ lessons, onFinish, progress, onProgress, onSurvival
   }
   return (
     <BoardLayout
+      primary={step?.kind === 'variation' && <button className="button" onClick={() => update({ index, run: beginVariation(run) })}>{step.button}</button>}
       feedback={run.message && <LessonFeedback message={run.message?.text ?? null} kind={run.message?.kind} />}
       heading={<>
         <p className="eyebrow">第 {index + 1} 课</p>
@@ -45,7 +46,7 @@ export function LessonPage({ lessons, onFinish, progress, onProgress, onSurvival
           lastMove={run.lastMove}
           marks={lessonMarks(run)}
           ghostColor={step?.kind === 'place' ? run.game.toPlay : null}
-          disabled={done}
+          disabled={done || step?.kind === 'variation'}
           onPointClick={(p) => update({ index, run: clickPoint(run, p) })}
         />
         <p className="board-caption">9 路棋盘 · 从一个小局面开始</p>
@@ -62,7 +63,7 @@ export function LessonPage({ lessons, onFinish, progress, onProgress, onSurvival
             />
           ))}
         </ol>
-        <p className="muted">{lesson.intro}</p>
+        {(lesson.id !== 'ko' || run.stepIndex === 0) && <p className="muted">{lesson.intro}</p>}
         {lesson.id === 'suicide' && onRuleSequence && <button className="text-button" onClick={onRuleSequence}>对照看：一只眼和两只眼</button>}
 
         <p>
