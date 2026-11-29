@@ -25,7 +25,7 @@ Interactive lessons, practice problems, a simple computer opponent, and game rev
 
 The home page puts the course catalog above the practice catalog. Each chapter lists its lessons, with Go terms alongside the titles. For example, the lesson on blocking an escape introduces the net (枷吃). Open the term in the lesson to read its definition. The chapter menu stays open as you switch lessons or select a companion exercise.
 
-The six chapters cover **37 lesson and practice units**. The five opening lessons introduce placement, liberties, captures, suicide, and ko. The suicide lesson includes an optional step-by-step comparison of one eye and two eyes. Practice has **26 problems**, including 12 that share completion records with the lessons. Practicing preserves your place in the course.
+The six chapters cover **39 lesson and practice units**. The five opening lessons introduce placement, liberties, captures, suicide, and ko. The suicide lesson includes an optional step-by-step comparison of one eye and two eyes. The eye lesson compares two positions that differ by one stone. After the endgame lesson, mark a dead group and play out its capture. Practice has **27 problems**, including 13 that share completion records with the lessons. Practicing preserves your place in the course.
 
 ## Watch a problem unfold
 

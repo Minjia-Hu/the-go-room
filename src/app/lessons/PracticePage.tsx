@@ -4,6 +4,7 @@ import { COMPLETION_LABELS } from './learningProgress'
 import type { LearningUnit } from './learningProgress'
 import { PRACTICE_GROUP_NUMBERS, PRACTICE_GROUPS, PRACTICE_ITEMS, nextPracticeItem, practiceLabels } from './practiceCatalog'
 import type { PracticeItem } from './practiceCatalog'
+import { DeadCheckPage } from './DeadCheckPage'
 import { LadderDefensePage } from './LadderDefensePage'
 import { PriorityPage } from './PriorityPage'
 import { CapturePage } from './CapturePage'
@@ -61,6 +62,8 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
       {active.source === 'survival' || active.source === 'danger'
         ? <SurvivalPage run={(active.source === 'survival' ? session.runs : session.practiceDangerRuns)[active.index]} practice={practiceLabels(active)} nextLabel={nextLabel} onNext={onNext}
             onChange={(run) => { const key = active.source === 'survival' ? 'runs' : 'practiceDangerRuns'; onChange({ ...session, [key]: session[key].map((old, index) => index === active.index ? run : old) }) }} />
+        : active.source === 'dead-check'
+          ? <DeadCheckPage practice={practiceLabels(active)} run={session.deadCheck} nextLabel={nextLabel} onNext={onNext} onChange={deadCheck => onChange({ ...session, deadCheck })} />
         : active.source === 'capture'
           ? <CapturePage key={active.id} run={session.captureRuns[active.index]} practice={practiceLabels(active)} nextLabel={nextLabel} onNext={onNext}
               onChange={(run) => onChange({ ...session, captureRuns: session.captureRuns.map((old, index) => index === active.index ? run : old) })} />

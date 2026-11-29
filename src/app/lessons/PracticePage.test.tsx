@@ -67,7 +67,7 @@ describe('practice hub', () => {
     expect(within(screen.getByRole('region', { name: '练习分组' })).queryByRole('button', { name: '全部练习' })).toBeNull()
     click('练习')
     expect(screen.getByRole('heading', { name: '全部练习' })).toBeTruthy()
-    expect(screen.getAllByRole('listitem')).toHaveLength(26)
+    expect(screen.getAllByRole('listitem')).toHaveLength(27)
   })
   it('lists the active group and preserves the current attempt when browsing it', () => {
     window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ ...emptyLearningProgress(), lastVisited: 'rules/ko' }))
@@ -120,7 +120,7 @@ describe('practice hub', () => {
   })
   it('labels only the twelve course exercises in the practice list', () => {
     render(<App />)
-    expect(screen.getAllByText('课程题')).toHaveLength(12)
+    expect(screen.getAllByText('课程题')).toHaveLength(13)
     for (const item of shared) {
       const row = screen.getByRole('button', { name: item.title }).closest('li')!
       expect(within(row).getByText('课程题')).toBeTruthy()
@@ -133,7 +133,7 @@ describe('practice hub', () => {
     expect(within(nav).getAllByRole('button').map((button) => button.textContent)).toEqual(['学', '练', '弈', '复'])
     expect(screen.getByRole('button', { name: '练习' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('button', { name: '练习' }).title).toBe('练习')
-    expect(screen.getAllByRole('listitem')).toHaveLength(26)
+    expect(screen.getAllByRole('listitem')).toHaveLength(27)
   })
   it('uses per-kind numbering consistently in the list and exercise, with short explanation titles', () => {
     render(<App />)
@@ -224,7 +224,7 @@ describe('practice hub', () => {
     click('练一道'); point(0, 3); point(0, 5); click('下一道练习')
     view.unmount(); view = render(<App />)
     expect(screen.getByRole('heading', { name: '全部练习' })).toBeTruthy()
-    expect(screen.getByText('1 / 26')).toBeTruthy()
+    expect(screen.getByText('1 / 27')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '交叉点 0,0' })).toBeNull()
     click('练一道')
     expect(screen.getByRole('heading', { name: '边上三颗棋，共用几口气' })).toBeTruthy()
@@ -235,7 +235,7 @@ describe('practice hub', () => {
     render(<App />)
     click('练一道'); point(0, 3); point(0, 5); click('练习')
     expect(screen.getByRole('alert').textContent).toContain('未能保存')
-    expect(screen.getByText('1 / 26')).toBeTruthy()
+    expect(screen.getByText('1 / 27')).toBeTruthy()
   })
 })
 
@@ -257,7 +257,7 @@ it('生存题答错后保留重试记录和推荐资格，独立重做才升级�
   expect(stored().completed['survival/danger-check']).toBe('independent')
   expect(stored().lastVisited).toBe('rules/ko')
   click('返回练习列表')
-  expect(screen.getByText('26 / 26')).toBeTruthy()
+  expect(screen.getByText('27 / 27')).toBeTruthy()
   expect(screen.queryByRole('button', { name: '练一道' })).toBeNull()
 })
 
@@ -281,7 +281,7 @@ it('先后判断展示真实回应，必须解释原因才记录，刷新保留�
   cleanup(); render(<App />)
   expect(screen.getByText('重试后完成')).toBeTruthy()
   click('教学')
-  expect(screen.getByRole('heading', { name: '已完成 0 / 37 个课程与练习' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '已完成 0 / 39 个课程与练习' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: '继续学习' })).toBeNull()
 })
 
@@ -321,7 +321,7 @@ it('别被吃两题按顺序推荐，全部独立完成后返回练习列表', (
   expect(stored().completed[ids[1]]).toBe('independent')
   expect(stored().lastVisited).toBe('rules/ko')
   click('返回练习列表')
-  expect(screen.getByText('26 / 26')).toBeTruthy()
+  expect(screen.getByText('27 / 27')).toBeTruthy()
 })
 
 it.each(CAPTURE_SCENES.filter(scene => !scene.guided && scene.lesson >= 4))('$id 从提子组续做并保存课程记录，保留续读位置', (scene) => {
@@ -337,4 +337,19 @@ it.each(CAPTURE_SCENES.filter(scene => !scene.guided && scene.lesson >= 4))('$id
   click('练习'); click(scene.title)
   expect(screen.getByText(`追吃中 · 已下 0 手 / 最多 ${scene.maxMoves} 手`)).toBeTruthy()
   expect(screen.getByLabelText('已记录的学习结果').textContent).toContain('独立完成')
+})
+
+it('辨死活须先标记再提子，课程和专项练习共享最好记录', () => {
+  render(<App />)
+  click('数子前，哪块棋该拿掉？')
+  point(0, 0); click('确认标记')
+  expect(screen.getByRole('status').textContent).toContain('两个分开的眼')
+  point(0, 6); point(1, 6)
+  expect(screen.queryByRole('button', { name: '确认标记' })).toBeNull()
+  point(0, 7); click('确认标记')
+  expect(stored()?.completed['endgame/dead-check']).toBeUndefined()
+  point(1, 7)
+  expect(stored().completed['endgame/dead-check']).toBe('retry')
+  click('重做这一题'); point(0, 6); click('确认标记'); point(1, 7)
+  expect(stored().completed['endgame/dead-check']).toBe('independent')
 })

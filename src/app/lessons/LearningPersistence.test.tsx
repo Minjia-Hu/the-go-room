@@ -62,7 +62,7 @@ describe('学习进度跨刷新', () => {
     expect(view.container.querySelectorAll('[data-mark="selected"]')).toHaveLength(0)
     expect(view.container.querySelectorAll('.progress__step--done')).toHaveLength(1)
     openCatalog()
-    expect(screen.getByRole('heading', { name: '已完成 1 / 37 个课程与练习' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '已完成 1 / 39 个课程与练习' })).toBeTruthy()
     expect(screen.getByRole('button', { name: '1. 落子' }).getAttribute('aria-description')).toBe('跟着引导完成')
     click('继续学习')
     expect(screen.getByRole('heading', { name: '气' })).toBeTruthy()
@@ -102,7 +102,7 @@ describe('学习进度跨刷新', () => {
     }
     expect(screen.getByRole('button', { name: '去陪练试试' })).toBeTruthy()
     openCatalog()
-    expect(screen.getByRole('heading', { name: '已完成 6 / 37 个课程与练习' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '已完成 6 / 39 个课程与练习' })).toBeTruthy()
     // 回到首页时展开的是下一课所在的卷，这里手动展开第陆卷查看记录。
     chapter('从看懂到自己下')
     for (let n = 1; n <= 6; n++) {
@@ -132,7 +132,7 @@ describe('清除与存储降级', () => {
     expect(window.localStorage.getItem(COACHING_KEY)).toBe(preference)
     click('对局'); expect(screen.getByText('已下 2 手')).toBeTruthy()
     click('教学'); view.unmount(); render(<App />)
-    expect(screen.getByRole('heading', { name: '已完成 0 / 37 个课程与练习' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '已完成 0 / 39 个课程与练习' })).toBeTruthy()
   })
   it('损坏或未来版本不在初始化时覆盖，提示后仍可以继续学习', () => {
     for (const raw of ['{bad', JSON.stringify({ version: 99, completed: {}, lastVisited: null })]) {
@@ -152,7 +152,7 @@ describe('清除与存储降级', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
     const view = render(<App />)
     openCatalog(); click('清除学习记录'); click('确认清除学习记录')
-    expect(screen.getByRole('heading', { name: '已完成 0 / 37 个课程与练习' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: '已完成 0 / 39 个课程与练习' })).toBeTruthy()
     expect(screen.getByRole('alert').textContent).toContain('恢复旧记录')
     click('从第一课开始'); point(4, 4)
     expect(screen.getByRole('button', { name: '下一课' })).toBeTruthy()
@@ -184,6 +184,11 @@ it('完成生存末题可进入吃子卷并续读，吃子末题去终局或陪�
   let view = render(<App />)
   chapter('保住自己的棋'); openLessonCheck('4. 两个小空点为什么能保命（两眼活棋）', '自己解释两只眼')
   point(4, 3); point(4, 5); click('白棋一次只能填一个，另一个还在')
+  click('下一课 · 这两个空点，都是眼吗？ →')
+  click('两个都是真眼'); point(1, 2)
+  expect(stored().completed['survival/false-eye']).toBeUndefined()
+  click('换一颗棋，再判断'); click('A 是假眼'); point(1, 2)
+  expect(stored().completed['survival/false-eye']).toBe('guided')
   click('下一章 · 吃掉对方的棋 →')
   expect(screen.getByRole('heading', { name: '关住白棋的出路' })).toBeTruthy()
   expect(stored().lastVisited).toBe('capture/direction-guided')

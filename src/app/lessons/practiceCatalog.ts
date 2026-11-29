@@ -1,3 +1,5 @@
+import { DEAD_EXERCISE } from '../../content/lifeAndDeath'
+import { startDeadCheck } from './lifeAndDeathRuns'
 import { LADDER_DEFENSE_SCENES } from '../../content/ladderDefense'
 import { CAPTURE_SCENES } from '../../content/capture'
 import { startLadderDefense } from './ladderDefenseRunner'
@@ -17,7 +19,7 @@ export const PRACTICE_GROUP_NUMBERS = ['壹', '贰', '叁', '肆', '伍', '陆',
 export interface PracticeItem {
   readonly id: string
   readonly group: typeof PRACTICE_GROUPS[number]
-  readonly source: 'capture' | 'survival' | 'independent' | 'danger' | 'rescue' | 'priority' | 'ladder-defense'
+  readonly source: 'dead-check' | 'capture' | 'survival' | 'independent' | 'danger' | 'rescue' | 'priority' | 'ladder-defense'
   readonly index: number
   readonly title: string
   readonly courseUnit?: LearningUnit
@@ -37,6 +39,7 @@ const items: Omit<PracticeItem, 'relatedTitle'>[] = [
     id: `survival/${scene.id}`, group: survivalGroups[scene.kind], source: 'survival' as const,
     index, title: scene.title, related: related(scene.kind),
   }]),
+  { ...DEAD_EXERCISE, group: '两只眼', source: 'dead-check', related: related('endgame/ending') },
   ...INDEPENDENT_SCENES.map((scene, index) => ({
     id: `independent/${scene.id}`, group: independentGroups[scene.kind], source: 'independent' as const,
     index, title: `${independentTitles[scene.kind]} · 第 ${INDEPENDENT_SCENES.slice(0, index + 1).filter((other) => other.kind === scene.kind).length} 题`,
@@ -90,6 +93,7 @@ export function nextPracticeItem(progress: LearningProgress, afterId?: string): 
 
 /** 只重新开始已做完的 run，保留未完成尝试、课程位置和最好记录。 */
 export function openPracticeItem(session: LearningSession, item: PracticeItem): LearningSession {
+  if (item.source === 'dead-check') return session.deadCheck.stage === 'done' ? { ...session, deadCheck: startDeadCheck() } : session
   if (item.source === 'capture') {
     if (session.captureRuns[item.index].stage !== 'done') return session
     return { ...session, captureRuns: session.captureRuns.map((run, index) => index === item.index ? startCapture(run.scene) : run) }

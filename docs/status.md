@@ -34,7 +34,7 @@ A Go learning and playing app, from first moves to deeper understanding.
 
 电脑不自动判断棋是否下完，也不核验死活：数子结果依据用户确认的死子标记计算。若标错或漏标，结果也会受影响。玩家停手而电脑实际继续落子时，页面会提示可以提出数子。随机落子已排除“未提子且自己只剩一口气”的候选，提子、救子、叫吃的战术优先级不变；这不等于具备完整死活判断。
 
-学习记录覆盖 39 个课程与练习单元：五关规则、两个规则慢镜头、八个生存场景、十个吃子场景、四课终局、三课策略、一盘讲解与六道独立练习。首页显示完成情况，并提供“继续学习”。引导课程记为“跟着引导完成”，练习分别记录独立完成、重试后完成、借助提示或跟着演示完成；每题保留最好的一次记录，重做不抹掉旧记录，跳过不算完成。
+学习记录覆盖 41 个课程与练习单元：五课规则、两个规则慢镜头、八个生存场景和一课真假眼、十个吃子场景、四课终局与一道辨死活练习、三课策略、一盘讲解与六道独立练习。首页显示完成情况，并提供“继续学习”。引导课程记为“跟着引导完成”，练习分别记录独立完成、重试后完成、借助提示或跟着演示完成；每题保留最好的一次记录，重做不抹掉旧记录，跳过不算完成。
 
 四道生存检验题与六道独立练习使用一致的完成等级：答错后完成记为重试，合法试下比较不算错误，确认未达目标的走法才算重试；非法落点也计入重试。使用提示或演示时优先记录对应辅助方式。旧记录没有错误次数，无法追溯重分类，因此保留原来的最好记录。
 
@@ -42,7 +42,7 @@ A Go learning and playing app, from first moves to deeper understanding.
 
 最近 10 盘已完成棋谱单独保存在此浏览器中。切换页面保留当前课程题内状态与正式对局，未确认的对局预览会清除；刷新仍不保留进行中的正式对局。棋谱格式错误或存储不可用不影响下棋，保存失败时会提示并保留当前内存中的复盘。
 
-目前 399 个测试。`npm test`、`npm run build`、`npm run lint` 均通过。已在 1440 × 900 和 375 × 667 浏览器视口走完枷吃与接不归四题，检查错手、硬接对照、下一章及共享练习记录。第一阶段的检查见[吃子技巧验收](qa/capture-techniques/README.md)。此前分步布局检查见[生存课分步验收](qa/survival-step-layout/README.md)。此前练习扩充新增 34 项测试，见[练习扩充验收](qa/practice-expansion/README.md)；此前发布前检查见[发布前修复验收](qa/release-readiness/README.md)；练习页验收见[练习页验收](qa/practice-hub/README.md)。此前学习记录一轮检查了完成方式、跨刷新恢复、清除记录隔离、存储异常、桌面与手机触屏、键盘操作，并回归原五关、八个生存场景与陪练流程，见[学习记录验收](qa/learning-progress/README.md)。此前检查见[陪练数子验收](qa/friendly-scoring/README.md)、[整盘讲解与独立练习验收](qa/full-game-and-practice/README.md)、[九路策略验收](qa/nine-line-strategy/README.md)、[规则与终局验收](qa/rules-and-scoring/README.md)、[陪练验收与试用清单](qa/beginner-coaching/README.md)。项目持续完善中，欢迎试用和反馈；教学效果仍待更多实际使用反馈，实体手机体验尚未验证。
+目前 404 个测试。`npm test`、`npm run build`、`npm run lint` 均通过。已在 1440 × 900 和 375 × 667 浏览器视口走完枷吃与接不归四题，检查错手、硬接对照、下一章及共享练习记录。第一阶段的检查见[吃子技巧验收](qa/capture-techniques/README.md)。此前分步布局检查见[生存课分步验收](qa/survival-step-layout/README.md)。此前练习扩充新增 34 项测试，见[练习扩充验收](qa/practice-expansion/README.md)；此前发布前检查见[发布前修复验收](qa/release-readiness/README.md)；练习页验收见[练习页验收](qa/practice-hub/README.md)。此前学习记录一轮检查了完成方式、跨刷新恢复、清除记录隔离、存储异常、桌面与手机触屏、键盘操作，并回归原五关、八个生存场景与陪练流程，见[学习记录验收](qa/learning-progress/README.md)。此前检查见[陪练数子验收](qa/friendly-scoring/README.md)、[整盘讲解与独立练习验收](qa/full-game-and-practice/README.md)、[九路策略验收](qa/nine-line-strategy/README.md)、[规则与终局验收](qa/rules-and-scoring/README.md)、[陪练验收与试用清单](qa/beginner-coaching/README.md)。项目持续完善中，欢迎试用和反馈；教学效果仍待更多实际使用反馈，实体手机体验尚未验证。
 
 GitHub 仓库：[Minjia-Hu/the-go-room](https://github.com/Minjia-Hu/the-go-room)。
 

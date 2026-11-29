@@ -9,6 +9,9 @@ import { COMPLETION_LABELS, COURSE_PROGRESS_UNITS, continueLearningUnit, current
 import { LearningProgressPanel } from './LearningProgressPanel'
 import { startLesson } from './lessonRunner'
 import { LessonPage } from './LessonPage'
+import { EyeComparisonPage } from './EyeComparisonPage'
+import { DeadCheckPage } from './DeadCheckPage'
+import { EYE_LESSON } from '../../content/lifeAndDeath'
 import { SurvivalPage } from './SurvivalPage'
 import { HeroExercise } from './HeroExercise'
 import { VolumeContents } from './VolumeContents'
@@ -52,7 +55,7 @@ export function LearningPage({ onPractice, catalogVisit, session, onChange, onPl
   const capture = session.captureRuns[session.captureIndex]
   const survival = SURVIVAL_SCENES[session.sceneIndex]
   const nextSurvival = SURVIVAL_SCENES.findIndex(scene => scene.guided && scene.course === survival.course + 1)
-  const advanceSurvival = () => nextSurvival < 0 ? openCapture(0) : openScene(nextSurvival)
+  const advanceSurvival = () => nextSurvival < 0 ? onChange(openLearningUnit(session, EYE_LESSON)) : openScene(nextSurvival)
   const nextCapture = CAPTURE_SCENES.findIndex(scene => scene.guided && scene.lesson === capture.scene.lesson + 1)
   const openSequence = () => onChange({ ...session, page: 'rule-sequence', sequenceReturnTo: session.page === 'survival' ? 'survival' : 'rules' })
   const returnFromSequence = () => {
@@ -100,14 +103,18 @@ export function LearningPage({ onPractice, catalogVisit, session, onChange, onPl
 
     {session.page === 'rules' && <LessonPage lessons={LESSONS} progress={session.rules} completedIds={LESSONS.filter((lesson) => completed[`rules/${lesson.id}`]).map((lesson) => lesson.id)} onProgress={(rules) => onChange({ ...session, rules })} onFinish={onPlay} onSurvival={() => openScene(0)} onRuleSequence={openSequence} />}
     {session.page === 'rule-sequence' && <RuleSequencePage run={session.sequence} completedSceneIds={LEARNING_UNITS.filter((unit) => unit.page === 'rule-sequence' && completed[unit.id]).map((unit) => unit.id.slice('rule-sequence/'.length))} onChange={(sequence) => onChange({ ...session, sequence })} onReturn={returnFromSequence} returnLabel={session.sequenceReturnTo === 'survival' ? '返回两眼课' : '返回第 4 课 · 禁入点'} />}
-    {session.page === 'endgame' && <><EndgamePage run={session.endgameRuns[session.endgameIndex]} onChange={(run) => onChange({ ...session, endgameRuns: session.endgameRuns.map((old, index) => index === session.endgameIndex ? run : old) })} isLast={session.endgameIndex === ENDGAME_LESSONS.length - 1} onNext={() => session.endgameIndex === ENDGAME_LESSONS.length - 1 ? onPlay() : openEndgame(session.endgameIndex + 1)} onStrategy={() => openStrategy(0)} />
+    {session.page === 'eye-comparison' && <><EyeComparisonPage run={session.eyes} onChange={eyes => onChange({ ...session, eyes })} onNext={() => openCapture(0)} />
+      <div className="learning-toolbar learning-toolbar--quiet archive-note"><button className="text-button" onClick={() => openScene(SURVIVAL_SCENES.length - 2)}>回看两眼课</button><button className="text-button" onClick={() => openCapture(0)}>先跳过这一课</button></div></>}
+    {session.page === 'dead-check' && <><DeadCheckPage run={session.deadCheck} onChange={deadCheck => onChange({ ...session, deadCheck })} onNext={() => openStrategy(0)} nextLabel="学习九路策略" />
+      <div className="learning-toolbar learning-toolbar--quiet archive-note"><button className="text-button" onClick={() => openEndgame(ENDGAME_LESSONS.length - 1)}>回看终局课</button><button className="text-button" onClick={() => openStrategy(0)}>先跳过这一题</button></div></>}
+    {session.page === 'endgame' && <><EndgamePage run={session.endgameRuns[session.endgameIndex]} onChange={(run) => onChange({ ...session, endgameRuns: session.endgameRuns.map((old, index) => index === session.endgameIndex ? run : old) })} isLast={session.endgameIndex === ENDGAME_LESSONS.length - 1} onNext={() => session.endgameIndex === ENDGAME_LESSONS.length - 1 ? onPlay() : openEndgame(session.endgameIndex + 1)} onStrategy={() => openStrategy(0)} onTry={() => onChange({ ...session, page: 'dead-check' })} />
       <div className="learning-toolbar archive-note">{session.endgameIndex > 0 && <button className="text-button" onClick={() => openEndgame(session.endgameIndex - 1)}>回看上一课</button>}<button className="text-button" onClick={() => session.endgameIndex === ENDGAME_LESSONS.length - 1 ? onPlay() : openEndgame(session.endgameIndex + 1)}>先跳过这一课</button></div></>}
     {session.page === 'strategy' && <><StrategyPage run={session.strategyRuns[session.strategyIndex]} onChange={(run) => onChange({ ...session, strategyRuns: session.strategyRuns.map((old, index) => index === session.strategyIndex ? run : old) })} isLast={session.strategyIndex === STRATEGY_LESSONS.length - 1} onNext={() => session.strategyIndex === STRATEGY_LESSONS.length - 1 ? onPlay() : openStrategy(session.strategyIndex + 1)} onWalk={openWalk} />
       <div className="learning-toolbar archive-note">{session.strategyIndex > 0 && <button className="text-button" onClick={() => openStrategy(session.strategyIndex - 1)}>回看上一课</button>}<button className="text-button" onClick={() => session.strategyIndex === STRATEGY_LESSONS.length - 1 ? onPlay() : openStrategy(session.strategyIndex + 1)}>先跳过这一课</button></div></>}
     {session.page === 'walkthrough' && <WalkthroughPage run={session.walk} onChange={(walk) => onChange({ ...session, walk })} onPractice={() => openIndependent(0)} />}
     {session.page === 'independent' && <><IndependentPage run={session.independentRuns[session.independentIndex]} index={session.independentIndex} allDone={allIndependentDone} onChange={(run) => onChange({ ...session, independentRuns: session.independentRuns.map((old, index) => index === session.independentIndex ? run : old) })} onNext={() => allIndependentDone ? onPlay() : openIndependent(session.independentIndex < 5 ? session.independentIndex + 1 : session.independentRuns.findIndex((_, index) => !independentDone(index)))} /><div className="independent-index" aria-label="独立练习题目">{session.independentRuns.map((run, index) => <button key={run.scene.id} className="button button--ghost" aria-pressed={index === session.independentIndex} onClick={() => openIndependent(index)}>第 {index + 1} 题{completed[`independent/${run.scene.id}`] ? ` · ${COMPLETION_LABELS[completed[`independent/${run.scene.id}`]]}` : run.stage === 'done' ? run.help > 0 ? ' · 用过提示' : ' · 已完成' : ''}</button>)}</div></>}
     {session.page === 'survival' && <><SurvivalPage run={session.runs[session.sceneIndex]} onChange={(run) => onChange({ ...session, runs: session.runs.map((r, i) => i === session.sceneIndex ? run : r) })} onRuleSequence={openSequence}
-        nextLabel={nextSurvival < 0 ? '下一章 · 吃掉对方的棋 →' : `下一课 · ${SURVIVAL_SCENES[nextSurvival].title} →`}
+        nextLabel={nextSurvival < 0 ? '下一课 · 这两个空点，都是眼吗？ →' : `下一课 · ${SURVIVAL_SCENES[nextSurvival].title} →`}
         onNext={advanceSurvival}
         onTry={survival.guided ? () => openScene(session.sceneIndex + 1) : undefined}
         onPlay={survivalLast ? onPlay : undefined} />
