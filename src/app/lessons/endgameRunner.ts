@@ -11,13 +11,14 @@ export interface EndgameRun {
   readonly picked: boolean
   readonly input: string
   readonly dead: readonly Point[]
+  readonly sawCaptureDemo: boolean
   readonly demo: boolean
   readonly done: boolean
   readonly assisted: boolean
   readonly message: string | null
 }
 export function startEndgame(lesson: EndgameLesson): EndgameRun {
-  return { lesson, game: createGame({ board: parseBoard(lesson.id === 'ending' ? ENDING_ROWS : SCORING_ROWS) }), step: 0, picked: false, input: '', dead: [], demo: false, done: false, assisted: false, message: null }
+  return { lesson, game: createGame({ board: parseBoard(lesson.id === 'ending' ? ENDING_ROWS : SCORING_ROWS) }), step: 0, picked: false, input: '', dead: [], sawCaptureDemo: false, demo: false, done: false, assisted: false, message: null }
 }
 export function createEndgameRuns(): readonly EndgameRun[] { return ENDGAME_LESSONS.map(startEndgame) }
 
@@ -110,7 +111,7 @@ export function confirmEnding(run: EndgameRun): EndgameRun {
   return { ...run, done: true, message: '死子已移除，再按活子与空点计分，最后给白方加贴目。移除的白子不再另给黑方加一分。这是教学盘面，不会写入正式棋谱。' }
 }
 export function endingDemo(run: EndgameRun): EndgameRun {
-  return run.lesson.id === 'ending' && run.game.phase === 'scoring' && !run.done ? { ...run, demo: !run.demo, message: null } : run
+  return run.lesson.id === 'ending' && run.game.phase === 'scoring' && !run.done ? { ...run, sawCaptureDemo: true, demo: !run.demo, message: null } : run
 }
 export function endgameView(run: EndgameRun) {
   const { score, cleared } = lessonScore(run)

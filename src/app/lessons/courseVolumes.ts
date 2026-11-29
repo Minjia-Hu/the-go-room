@@ -65,6 +65,18 @@ export function volumeFor(unit: LearningUnit) {
   return COURSE_VOLUMES.find(volume => volume.groups.some(group => group.entries.some(entry => entry.unit.id === unit.id)))!
 }
 
+export function unitLocation(unit: LearningUnit) {
+  const volume = volumeFor(unit)
+  const prefix = `卷${volume.number}`
+  if (unit.page === 'walkthrough') return `${prefix} · 整盘讲解`
+  if (unit.page === 'independent') return `${prefix} · 第 ${unit.index + 1} 题`
+  const group = volume.groups.findIndex(group => group.entries.some(entry => entry.unit.id === unit.id))
+  const entry = volume.groups[group].entries.find(entry => entry.unit.id === unit.id)!
+  const lesson = `${prefix}第 ${group + 1} 课`
+  if (entry.tag === '慢镜头') return `${lesson} · 慢镜头 ${unit.index + 1}`
+  return entry.tag === '练习' ? `${lesson} · 自己试试` : lesson
+}
+
 /** 课内目录保留配套题；首页按课展示，并按同一组条目统计进度。 */
 export function homeVolume(volume: CourseVolume): CourseVolume {
   return { ...volume, groups: volume.groups.map(group => ({

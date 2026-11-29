@@ -38,7 +38,7 @@ describe('整盘讲解与独立练习界面', () => {
     expect(screen.getByText('白方胜，领先 6.5 分。黑棋提过一颗，也不代表最终获胜。')).toBeTruthy()
     click('自己做六道练习')
     expect(container.querySelectorAll('[data-mark]')).toHaveLength(0)
-    expect(screen.getByText('第一步：找危险棋块')).toBeTruthy()
+    expect(screen.getByText('点一下只剩一口气的那块黑棋。')).toBeTruthy()
   })
   it('六题均需找到目标、确认合法解法和原因；仅最后完成后进入陪练', () => {
     onPlay.mockClear()
@@ -50,7 +50,7 @@ describe('整盘讲解与独立练习界面', () => {
       click('确认这一手')
       const correct = scene.kind === 'capture' ? '因为提走白棋，空出位置，目标黑块的气增加了' : scene.kind === 'connect' ? '因为直线连成同一块，可以共用整块的气' : '因为与原棋块相连，整块接触到更多空点'
       click(correct)
-      expect(screen.getByText('本次未用提示完成')).toBeTruthy()
+      expect(screen.getByText('独立完成')).toBeTruthy()
       if (index < 5) click('下一道独立练习')
     }
     expect(onPlay).not.toHaveBeenCalled()
@@ -74,6 +74,6 @@ describe('整盘讲解与独立练习界面', () => {
     openCatalog(); chapter('从看懂到自己下'); click('独立练习 第 2 题')
     expect(screen.getByText('借助提示完成')).toBeTruthy()
     click('重做这一题')
-    expect(screen.getByText('第一步：找危险棋块')).toBeTruthy()
+    expect(screen.getByText('点一下只剩一口气的那块黑棋。')).toBeTruthy()
   })
 })

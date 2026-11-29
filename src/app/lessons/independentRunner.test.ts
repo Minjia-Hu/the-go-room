@@ -79,7 +79,7 @@ describe('换棋形独立练习', () => {
       run = answerIndependent(run, correct)
       expect(run.stage).toBe('done')
       expect(run.game).toBe(initial)
-      expect(independentView(run).completion).toBe('本次未用提示完成')
+      expect(independentView(run).completion).toBe('独立完成')
     }
   })
   it('提示主动请求且分级，辅助与重试完成不会伪装成初次独立完成', () => {
@@ -92,7 +92,7 @@ describe('换棋形独立练习', () => {
     expect(independentHint(run)).toBe(run)
     run = answerIndependent(confirmIndependent(independentPoint(independentPoint(run, run.scene.target), run.scene.example)), 2)
     expect(independentView(run).completion).toBe('借助提示完成')
-    expect(independentView({ ...run, help: 0, mistakes: 1 }).completion).toBe('本次重试后完成')
+    expect(independentView({ ...run, help: 0, mistakes: 1 }).completion).toBe('重试后完成')
     expect(startIndependent(run.scene)).toMatchObject({ help: 0, mistakes: 0, stage: 'find', point: null })
   })
 })

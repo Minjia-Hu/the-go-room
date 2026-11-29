@@ -25,6 +25,45 @@ const point = (x: number, y: number) => click(`交叉点 ${x},${y}`)
 const stored = () => JSON.parse(window.localStorage.getItem(LEARNING_KEY)!)
 
 describe('学习进度跨刷新', () => {
+  it('首次到访时即使解出首页试棋，也从卷壹第一课落子开始', () => {
+    window.location.hash = ''
+    render(<App />)
+    point(4, 5)
+    click('从第一课开始')
+    expect(screen.getByRole('heading', { name: '落子' })).toBeTruthy()
+    expect(stored().lastVisited).toBe('rules/place')
+    expect(stored().completed).toEqual({})
+  })
+  it('首页试下 A、B 和查看应对时一直可以回到原来那一课', () => {
+    const progress = { ...emptyLearningProgress(), lastVisited: 'endgame/count' }
+    window.localStorage.setItem(LEARNING_KEY, JSON.stringify(progress))
+    render(<App />)
+    const resume = () => screen.getByRole('button', { name: '继续学习 · 卷肆第 2 课' })
+    expect(resume()).toBeTruthy()
+    point(6, 6); click('看白棋应对')
+    expect(resume()).toBeTruthy()
+    click('换到 A 再试'); click('对照下之前')
+    expect(stored()).toEqual(progress)
+    fireEvent.click(resume())
+    expect(screen.getByRole('heading', { name: '棋子和围住的空点都计分' })).toBeTruthy()
+  })
+  it.each(['未完成', 'hint', 'independent'])('看过演示后根据配套题的记录 %s 推荐下一步', result => {
+    const completed = result === '未完成' ? {} : { 'survival/connect-check': result }
+    window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ ...emptyLearningProgress(), completed }))
+    window.location.hash = '#/lessons/survival/connect-guided'
+    const { container } = render(<App />)
+    click('提醒我看哪里'); click('标出相关棋块和气'); click('演示一种做法')
+    const primary = container.querySelector('.next-lesson button')!
+    expect(primary.textContent).toMatch(result === 'independent' ? /^下一课/ : /^自己试试$/)
+    click('自己试试')
+    expect(screen.getByRole('heading', { name: '竖着也能连接' })).toBeTruthy()
+  })
+  it('只看了提示便自己落子完成，仍优先继续下一课', () => {
+    window.location.hash = '#/lessons/survival/connect-guided'
+    const { container } = render(<App />)
+    click('提醒我看哪里'); point(4, 4)
+    expect(container.querySelector('.next-lesson button')?.textContent).toMatch(/^下一课/)
+  })
   it('已有五课完成记录时卷壹显示 5 / 5，继续学习直接进入卷贰', () => {
     const completed = Object.fromEntries(['place', 'liberties', 'capture', 'suicide', 'ko'].map(id => [`rules/${id}`, 'guided']))
     window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ version: 1, completed, lastVisited: 'rules/ko' }))
@@ -32,7 +71,7 @@ describe('学习进度跨刷新', () => {
     render(<App />)
     expect(screen.getByRole('heading', { name: '一子一气' })).toBeTruthy()
     expect(stored().lastVisited).toBe('rules/ko')
-    fireEvent.click(screen.getByRole('button', { name: /^继续学习：/ }))
+    fireEvent.click(screen.getByRole('button', { name: '继续学习 · 卷贰第 1 课' }))
     expect(screen.getByRole('heading', { name: /认出哪块棋危险/ })).toBeTruthy()
     openCatalog()
     const spine = screen.getByRole('button', { name: '第壹卷：认识规则' })
@@ -103,7 +142,7 @@ describe('学习进度跨刷新', () => {
       if (index < 5) {
         click('下一道独立练习')
         view.unmount(); view = render(<App />)
-        expect(screen.getByText('第一步：找危险棋块')).toBeTruthy()
+        expect(screen.getByText('点一下只剩一口气的那块黑棋。')).toBeTruthy()
         expect(view.container.querySelectorAll('[data-mark]')).toHaveLength(0)
       }
     }

@@ -4,11 +4,10 @@ import type { Point } from '../../engine'
 import { Board } from '../board/Board'
 import type { BoardMark } from '../board/marks'
 import { BoardLayout } from '../board/BoardLayout'
-import type { PracticeLabels } from './practiceCatalog'
 import { LessonFeedback } from './LessonFeedback'
 import { startDeadCheck, type DeadCheckRun } from './lifeAndDeathRuns'
 
-interface Props { run: DeadCheckRun; onChange: (run: DeadCheckRun) => void; onNext: () => void; nextLabel: string; practice?: PracticeLabels }
+interface Props { run: DeadCheckRun; onChange: (run: DeadCheckRun) => void; onNext: () => void; nextLabel: string; practice?: boolean }
 export function DeadCheckPage({ run, onChange, onNext, nextLabel, practice }: Props) {
   const { stage } = run
   const selected = run.selected && getGroup(scoringPosition, run.selected)
@@ -35,11 +34,11 @@ export function DeadCheckPage({ run, onChange, onNext, nextLabel, practice }: Pr
     }
   }
   return <BoardLayout
-    heading={<><p className="eyebrow">{practice?.eyebrow ?? '第 4 课 · 自己试试'}</p><h2>{DEAD_EXERCISE.title}</h2>
+    heading={<>{!practice && <p className="eyebrow">第 4 课 · 自己试试</p>}<h2>{DEAD_EXERCISE.title}</h2>
       <p className="turn">{stage === 'mark' ? '两块白棋都被围住了。点出该标为死子的那一块。'
         : stage === 'verify' ? '现在执黑，试着用一手提走标记的白棋。' : '死活已核对'}</p></>}
     board={<><Board board={stage === 'done' && captureDead.result.ok ? captureDead.result.state.board : scoringPosition} marks={marks}
-      lastMove={stage === 'done' ? lastLiberty : null} disabled={stage === 'done'} onPointClick={select} />{practice && <p className="board-caption">{practice.figure}</p>}</>}
+      lastMove={stage === 'done' ? lastLiberty : null} disabled={stage === 'done'} onPointClick={select} /></>}
     feedback={run.message && <LessonFeedback message={run.message} />}
     primary={stage === 'mark' && selected ? <button className="button" onClick={confirm}>确认标记</button>
       : stage === 'done' && <button className="button" onClick={onNext}>{nextLabel}</button>}>

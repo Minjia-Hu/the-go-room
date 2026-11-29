@@ -19,6 +19,10 @@ export type Completion = 'guided' | 'independent' | 'retry' | 'hint' | 'demo'
 export const COMPLETION_LABELS: Record<Completion, string> = {
   guided: '跟着引导完成', independent: '独立完成', retry: '重试后完成', hint: '借助提示完成', demo: '跟着演示完成',
 }
+export function practiceCompletion(run: { readonly help: number; readonly mistakes: number }): Completion {
+  return run.help > 0 ? 'hint' : run.mistakes > 0 ? 'retry' : 'independent'
+}
+
 export interface LearningUnit {
   readonly id: string
   readonly page: Exclude<LearningSession['page'], 'home'>
@@ -71,11 +75,11 @@ export function recordLearningProgress(progress: LearningProgress, session: Lear
   session.strategyRuns.forEach((run) => { if (run.done) record(`strategy/${run.lesson.id}`, 'guided') })
   if (session.walk.furthest === WALK_MOVES.length && WALK_QUESTIONS.every((question) => session.walk.answered.includes(question.step))) record('walkthrough/full-game', 'guided')
   session.independentRuns.forEach((run) => {
-    if (run.stage === 'done') record(`independent/${run.scene.id}`, run.help > 0 ? 'hint' : run.mistakes > 0 ? 'retry' : 'independent')
+    if (run.stage === 'done') record(`independent/${run.scene.id}`, practiceCompletion(run))
   })
   session.practiceDangerRuns.forEach((run) => { if (run.stage === 'done') record(`practice/${run.scene.id}`, survivalCompletion(run)) })
   for (const run of [...session.practiceRescueRuns, ...session.priorityRuns]) {
-    if (run.stage === 'done') record(`practice/${run.scene.id}`, run.help > 0 ? 'hint' : run.mistakes > 0 ? 'retry' : 'independent')
+    if (run.stage === 'done') record(`practice/${run.scene.id}`, practiceCompletion(run))
   }
   session.ladderDefenseRuns.forEach((run) => { if (run.stage === 'done') record(`practice/${run.scene.id}`, defenseCompletion(run)) })
   const lastVisited = options.visit === false ? progress.lastVisited : currentLearningUnit(session)?.id ?? progress.lastVisited

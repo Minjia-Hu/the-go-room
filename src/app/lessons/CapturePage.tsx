@@ -10,10 +10,9 @@ import { COMPLETION_LABELS } from './learningProgress'
 import { captureCompletion, captureHint, capturePoint, captureReplay, startCapture, undoCapture } from './captureRunner'
 import type { CaptureReplayKind, CaptureRun } from './captureRunner'
 import { ConnectionComparison } from './ConnectionComparison'
-import type { PracticeLabels } from './practiceCatalog'
 
 interface Props extends LessonNextProps {
-  readonly practice?: PracticeLabels
+  readonly practice?: boolean
   readonly run: CaptureRun
   readonly onChange: (run: CaptureRun) => void
 }
@@ -101,7 +100,7 @@ export function CapturePage({ run, onChange, practice, ...next }: Props) {
 
   return <BoardLayout
     heading={<>
-      <p className="eyebrow">{practice?.eyebrow ?? `第 ${scene.lesson} 课 · ${scene.guided ? '一起练习' : '自己试试'}`}</p>
+      {!practice && <p className="eyebrow">{`第 ${scene.lesson} 课 · ${scene.guided ? '一起练习' : '自己试试'}`}</p>}
       <LessonTitle title={scene.title} />
       <div className="step-task">
         <p className="step-label">{label}</p>
@@ -109,7 +108,6 @@ export function CapturePage({ run, onChange, practice, ...next }: Props) {
       </div>
     </>}
     board={<>
-      {practice && <p className="figure-number">{practice.figure}</p>}
       <Board board={shown.board} marks={marks} lastMove={last?.kind === 'play' ? last.point : null}
         disabled={stage !== 'active' || !!replay} ghostColor="black"
         onPointClick={(point) => onChange(capturePoint(run, point))} />
