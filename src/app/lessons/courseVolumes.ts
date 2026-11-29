@@ -1,3 +1,4 @@
+import { EYE_LESSON, DEAD_EXERCISE } from '../../content/lifeAndDeath'
 import { CAPTURE_SCENES } from '../../content/capture'
 import { SURVIVAL_SCENES } from '../../content/survival'
 import { LEARNING_UNITS, type LearningUnit } from './learningProgress'
@@ -35,7 +36,10 @@ function paired(page: 'survival' | 'capture'): Group[] {
 }
 
 function numbered(page: 'endgame' | 'strategy'): Group[] {
-  return units(page).map(unit => ({ entries: [{ unit, title: `${unit.index + 1}. ${unit.title}` }] }))
+  return units(page).map(unit => ({ entries: [
+    { unit, title: `${unit.index + 1}. ${unit.title}` },
+    ...(unit.id === 'endgame/ending' ? [{ unit: DEAD_EXERCISE, title: DEAD_EXERCISE.title, tag: '练习' as const }] : []),
+  ] }))
 }
 
 export const COURSE_VOLUMES: readonly CourseVolume[] = [
@@ -47,7 +51,7 @@ export const COURSE_VOLUMES: readonly CourseVolume[] = [
       })) : []),
     ],
   })) },
-  { number: '贰', title: '保住自己的棋', count: '四课', groups: paired('survival') },
+  { number: '贰', title: '保住自己的棋', count: '五课', groups: [...paired('survival'), { entries: [{ unit: EYE_LESSON, title: `5. ${EYE_LESSON.title}` }] }] },
   { number: '叁', title: '吃掉对方的棋', count: '五课', groups: paired('capture') },
   { number: '肆', title: '围地与终局', count: '四课', groups: numbered('endgame') },
   { number: '伍', title: '九路策略入门', count: '三课', groups: numbered('strategy') },
@@ -59,6 +63,18 @@ export const COURSE_VOLUMES: readonly CourseVolume[] = [
 
 export function volumeFor(unit: LearningUnit) {
   return COURSE_VOLUMES.find(volume => volume.groups.some(group => group.entries.some(entry => entry.unit.id === unit.id)))!
+}
+
+export function unitLocation(unit: LearningUnit) {
+  const volume = volumeFor(unit)
+  const prefix = `卷${volume.number}`
+  if (unit.page === 'walkthrough') return `${prefix} · 整盘讲解`
+  if (unit.page === 'independent') return `${prefix} · 第 ${unit.index + 1} 题`
+  const group = volume.groups.findIndex(group => group.entries.some(entry => entry.unit.id === unit.id))
+  const entry = volume.groups[group].entries.find(entry => entry.unit.id === unit.id)!
+  const lesson = `${prefix}第 ${group + 1} 课`
+  if (entry.tag === '慢镜头') return `${lesson} · 慢镜头 ${unit.index + 1}`
+  return entry.tag === '练习' ? `${lesson} · 自己试试` : lesson
 }
 
 /** 课内目录保留配套题；首页按课展示，并按同一组条目统计进度。 */

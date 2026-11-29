@@ -334,7 +334,12 @@ button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px s
 .coach-explanation { margin: 12px 0; }
 .coach-explanation summary { cursor: pointer; color: var(--accent); font-size: .8rem; padding: 8px 0; }
 .coach-explanation p { margin-top: 12px; }
+.practice-exercise .board-detail:empty { display: none; }
 @media (min-width: 840px) {
+  .practice-exercise .board-flow {
+    grid-template-areas: 'board task' 'board primary' 'board detail' 'board .';
+    grid-template-rows: max-content max-content max-content 1fr;
+  }
   .board-flow { grid-template-areas: 'board task' 'board primary' 'board detail'; column-gap: 60px; row-gap: 0; }
   .board-flow > .board-frame { position: sticky; top: 24px; align-self: start; }
   .board-flow > .board-task, .board-flow > .board-primary { padding: 10px 0 12px 32px; border-left: 1px solid var(--border); }

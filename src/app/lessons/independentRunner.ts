@@ -2,6 +2,7 @@ import { createGame, getCell, getGroup, isOnBoard, parseBoard, play, samePoint }
 import type { GameState, Point } from '../../engine'
 import { INDEPENDENT_SCENES } from '../../content/independent'
 import type { IndependentScene } from '../../content/independent'
+import { COMPLETION_LABELS, practiceCompletion } from './learningProgress'
 import type { BoardMark } from '../board/marks'
 
 export interface IndependentRun {
@@ -34,11 +35,11 @@ export function independentPoint(run: IndependentRun, point: Point): Independent
   if (run.stage === 'done' || run.stage === 'reason' || run.view === 'reply' || !isOnBoard(run.game.board, point)) return run
   if (run.stage === 'find') {
     const group = getGroup(run.game.board, point)
-    if (!group || group.color !== 'black') return { ...run, mistakes: run.mistakes + 1, message: '先选一块黑棋，不是空点或白棋。点同一块里的任意一颗都可以。' }
+    if (!group || group.color !== 'black') return { ...run, mistakes: run.mistakes + 1, message: '请点一颗黑棋，再数一数整块棋的气。' }
     if (!group.stones.some((stone) => samePoint(stone, run.scene.target))) {
       const message = group.stones.length === 1
-        ? `你选的这颗黑棋有 ${group.liberties.length} 口气。本题先找只有一口气、下一手可能被提的黑棋。`
-        : `你选的这块黑棋有 ${group.liberties.length} 口气。本题先找只有一口气、下一手可能被提的那块。`
+        ? `你选的这颗黑棋有 ${group.liberties.length} 口气。再数数其他黑块的气。`
+        : `你选的这块黑棋有 ${group.liberties.length} 口气。再数数其他黑块的气。`
       return { ...run, mistakes: run.mistakes + 1, message }
     }
     const target = group.stones.length === 1 ? '这颗黑棋' : `这 ${group.stones.length} 颗黑棋连成一块，`
@@ -58,7 +59,15 @@ export function confirmIndependent(run: IndependentRun): IndependentRun {
 export function independentHint(run: IndependentRun): IndependentRun {
   if (run.stage === 'done' || run.help >= 2) return run
   const help = run.help + 1
-  return { ...run, help, message: help === 1 ? '从整块棋数气，每个相邻空点只数一次。先找只有一口气的黑块，再看能否接向空处、提掉白棋或连接同伴。' : run.scene.kind === 'capture' ? '已圈出目标黑棋和附近需要观察的白棋。白棋也只剩一口气，提走它可能为黑棋腾出空间。' : '已标出目标黑块与它的气。沿最后一口气向外看，是否能接到更多空点或另一块黑棋？' }
+  if (help === 1) {
+    const message = run.stage === 'find'
+      ? '沿着相连的黑棋数气，每个紧挨着的空点只数一次。找到后，点这块棋里的任意一颗。'
+      : '看看能否接向空处、提掉白棋或连到同伴，再数整块棋的气。'
+    return { ...run, help, message }
+  }
+  return { ...run, help, message: run.scene.kind === 'capture'
+    ? '已圈出目标黑棋和附近需要观察的白棋。白棋也只剩一口气，提走它可能为黑棋腾出空间。'
+    : '已标出目标黑块与它的气。沿最后一口气向外看，是否能接到更多空点或另一块黑棋？' }
 }
 export function independentReasons(run: IndependentRun) {
   return run.scene.kind === 'capture'
@@ -71,7 +80,14 @@ export function answerIndependent(run: IndependentRun, index: number): Independe
   if (run.stage !== 'reason' || !independentReasons(run)[index]) return run
   const correct = { capture: 0, connect: 1, extend: 2 }[run.scene.kind]
   if (index !== correct) return { ...run, mistakes: run.mistakes + 1, message: '再看实际变化：直线连接才能共用气，提走白子会空出位置。多一颗、靠得近或吃过子，都不等于永远安全或已经获胜。' }
-  return { ...run, stage: 'done', message: '原因判断正确。这里确认的是目标至少有两口气、完成本题任务，不是在保证它长期不会被吃。' }
+  const before = getGroup(run.game.board, run.scene.target)
+  const trial = run.point && independentTrial(run, run.point)
+  if (!before || !trial?.group) return run
+  const action = trial.captured ? `黑棋提走了 ${trial.captured} 颗白棋` : run.scene.kind === 'connect' ? '两块黑棋连起来了' : '黑棋接在这里'
+  return { ...run, stage: 'done', message: `${action}，整块棋从${liberties(before.liberties.length)}变成了${liberties(trial.group.liberties.length)}。` }
+}
+function liberties(count: number) {
+  return count === 1 ? '一口气' : count === 2 ? '两口气' : `${count} 口气`
 }
 export function independentView(run: IndependentRun) {
   const trial = run.point ? independentTrial(run, run.point) : null
@@ -88,6 +104,6 @@ export function independentView(run: IndependentRun) {
     marks.push({ point: last.point, kind: 'preview' })
     last.captured.forEach((point) => marks.push({ point, kind: 'captured' }))
   }
-  const completion = run.help > 0 ? '借助提示完成' : run.mistakes > 0 ? '本次重试后完成' : '本次未用提示完成'
+  const completion = COMPLETION_LABELS[practiceCompletion(run)]
   return { game, marks, trial, completion }
 }

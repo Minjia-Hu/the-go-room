@@ -1,6 +1,7 @@
 import { PRACTICE_DANGER_SCENES, PRACTICE_RESCUE_SCENES, PRIORITY_SCENES } from '../../content/practiceExtras'
 import { startPriority } from './priorityRunner'
 import type { PriorityRun } from './priorityRunner'
+import { startEyes, startDeadCheck, type EyeRun, type DeadCheckRun } from './lifeAndDeathRuns'
 import { LESSONS } from '../../content/lessons'
 import { LADDER_DEFENSE_SCENES } from '../../content/ladderDefense'
 import { startLadderDefense } from './ladderDefenseRunner'
@@ -29,7 +30,9 @@ import type { LearningProgress, LearningUnit } from './learningProgress'
 export interface RuleProgress { readonly index: number; readonly run: LessonRun }
 export interface LearningSession {
   readonly progress: LearningProgress
-  readonly page: 'home' | 'rules' | 'survival' | 'capture' | 'rule-sequence' | 'endgame' | 'strategy' | 'walkthrough' | 'independent'
+  readonly eyes: EyeRun
+  readonly deadCheck: DeadCheckRun
+  readonly page: 'eye-comparison' | 'dead-check' | 'home' | 'rules' | 'survival' | 'capture' | 'rule-sequence' | 'endgame' | 'strategy' | 'walkthrough' | 'independent'
   readonly rules: RuleProgress
   readonly sceneIndex: number
   readonly runs: readonly SurvivalRun[]
@@ -50,13 +53,15 @@ export interface LearningSession {
   readonly ladderDefenseRuns: readonly LadderDefenseRun[]
 }
 export function createLearningSession(): LearningSession {
-  return { progress: emptyLearningProgress(), page: 'home', rules: { index: 0, run: startLesson(LESSONS[0]) }, sceneIndex: 0, runs: SURVIVAL_SCENES.map(startSurvival),
+  return { eyes: startEyes(), deadCheck: startDeadCheck(), progress: emptyLearningProgress(), page: 'home', rules: { index: 0, run: startLesson(LESSONS[0]) }, sceneIndex: 0, runs: SURVIVAL_SCENES.map(startSurvival),
     captureIndex: 0, captureRuns: CAPTURE_SCENES.map((scene) => startCapture(scene)), sequence: startRuleSequence(), endgameIndex: 0, endgameRuns: createEndgameRuns(), strategyIndex: 0, strategyRuns: createStrategyRuns(), walk: startWalk(), independentIndex: 0, independentRuns: createIndependentRuns(), practiceDangerRuns: PRACTICE_DANGER_SCENES.map(startSurvival), practiceRescueRuns: PRACTICE_RESCUE_SCENES.map(startIndependent), priorityRuns: PRIORITY_SCENES.map(startPriority),
     ladderDefenseRuns: LADDER_DEFENSE_SCENES.map(startLadderDefense) }
 }
 
 export function openLearningUnit(session: LearningSession, unit: LearningUnit): LearningSession {
   switch (unit.page) {
+    case 'eye-comparison':
+    case 'dead-check': return { ...session, page: unit.page }
     case 'rules': return { ...session, page: unit.page, rules: session.rules.index === unit.index ? session.rules : { index: unit.index, run: startLesson(LESSONS[unit.index]) } }
     case 'survival': return { ...session, page: unit.page, sceneIndex: unit.index }
     case 'capture': return { ...session, page: unit.page, captureIndex: unit.index }

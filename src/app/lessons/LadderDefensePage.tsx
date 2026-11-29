@@ -30,15 +30,18 @@ export function LadderDefensePage({ run, onChange, onNext, nextLabel }: Props) {
     ? '选择继续逃或在别处下，比较接下来的局面。'
     : run.step === length ? '可以回看走法，或换一个选择。' : '点「下一手」，看黑白双方怎样下。'
   const label = done ? COMPLETION_LABELS[defenseCompletion(run)]
-    : run.stage === 'reason' ? '第三步 · 说出原因' : run.selected === null ? '第一步 · 选走法' : '第二步 · 看变化'
+    : run.stage === 'reason' ? '第三步 · 说出原因' : '第二步 · 看变化'
   return <BoardLayout
     heading={<>
-      <p className="eyebrow">别被吃 · 你执黑</p>
       <h2>{scene.title}</h2>
       <div className="step-task">
-        <p className="step-label">{label}</p>
+        {(done || run.selected !== null) && <p className="step-label">{label}</p>}
         {!done && <p className="turn">{task}</p>}
       </div>
+      {run.stage === 'reason' && <div className="reason-choices">
+        {scene.reasons.map((reason, index) => <button key={reason} className="button button--ghost"
+          onClick={() => onChange(answerDefense(run, index))}>{reason}</button>)}
+      </div>}
     </>}
     board={<>
       <Board board={shown.board} marks={marks} disabled lastMove={last?.kind === 'play' ? last.point : null} />
@@ -47,7 +50,6 @@ export function LadderDefensePage({ run, onChange, onNext, nextLabel }: Props) {
     </>}
     feedback={run.message && <LessonFeedback message={run.message} />}
     primary={<>
-      {run.selected === null && !run.message && <p className="step-intro">{scene.intro}</p>}
       {!done && <div className="actions priority-options">
         <button className="button button--ghost" aria-pressed={run.selected === 0} onClick={() => onChange(chooseDefense(run, 0))}>A · {scene.choices[0].label}</button>
         <button className="button button--ghost" aria-pressed={run.selected === 1} onClick={() => onChange(chooseDefense(run, 1))}>B · {scene.choices[1].label}</button>
@@ -56,19 +58,16 @@ export function LadderDefensePage({ run, onChange, onNext, nextLabel }: Props) {
         <button className="text-button" disabled={run.step === 0} onClick={() => onChange(defenseStep(run, -1))}>上一手</button>
         <button className="button button--ghost" disabled={run.step === length} onClick={() => onChange(defenseStep(run, 1))}>下一手</button>
       </div>}
-      {run.stage === 'reason' && <div className="reason-choices">
-        {scene.reasons.map((reason, index) => <button key={reason} className="button button--ghost"
-          onClick={() => onChange(answerDefense(run, index))}>{reason}</button>)}
-      </div>}
       {!done && <button className="text-button hint-button" onClick={() => onChange(defenseHint(run))}>给我一点思路</button>}
       {done && <div className="actions next-lesson"><button className="button" onClick={onNext}>{nextLabel}</button></div>}
     </>}
   >
     <details className="step-notes">
       <summary>讲解与图例</summary>
+      <p className="muted">{scene.intro}</p>
       <p className="muted">从同一张原图比较两种固定走法。这里展示的是局部结果。</p>
       <p className="small">圈：目标黑棋 · 空心圈：气 · 虚线小圈：被提走的位置</p>
     </details>
-    <div className="restart"><button className="text-button" onClick={() => onChange(startLadderDefense(scene))}>重做这一题</button></div>
+    {run.selected !== null && <div className="restart"><button className="text-button" onClick={() => onChange(startLadderDefense(scene))}>重做这一题</button></div>}
   </BoardLayout>
 }

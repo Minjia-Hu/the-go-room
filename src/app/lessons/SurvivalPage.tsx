@@ -12,10 +12,8 @@ import { groupMarks } from '../coaching/explanations'
 import { choosePracticePoint, chooseReason, practiceBoard, practiceHint, startSurvival } from './survivalRunner'
 import type { SurvivalRun } from './survivalRunner'
 
-import type { PracticeLabels } from './practiceCatalog'
-
 interface Props extends LessonNextProps {
-  readonly practice?: PracticeLabels
+  readonly practice?: boolean
   readonly run: SurvivalRun
   readonly onChange: (run: SurvivalRun) => void
   readonly onRuleSequence?: () => void
@@ -45,7 +43,7 @@ export function SurvivalPage({ run, onChange, onRuleSequence, practice, ...next 
   return <BoardLayout key={scene.id}
       feedback={run.message && <LessonFeedback message={run.message} />}
       heading={<>
-        <p className="eyebrow">{practice?.eyebrow ?? `第 ${scene.course} 课 · ${scene.guided ? '一起练习' : '自己试试'}`}</p>
+        {!practice && <p className="eyebrow">{`第 ${scene.course} 课 · ${scene.guided ? '一起练习' : '自己试试'}`}</p>}
         <LessonTitle title={scene.title} />
         <div className="step-task">
           <p className="step-label">{step.done || step.total === 1 ? step.label : `第 ${step.current} 步 / 共 ${step.total} 步 · ${step.label}`}</p>
@@ -58,14 +56,13 @@ export function SurvivalPage({ run, onChange, onRuleSequence, practice, ...next 
         </div>
       </>}
       board={<>
-      {practice && <p className="figure-number">{practice.figure}</p>}
       <Board board={shown.board} marks={marks} lastMove={last?.kind === 'play' ? last.point : null}
         disabled={run.view === 'reply' || run.view.startsWith('contrast') || run.stage === 'done' || run.stage === 'reason'}
         ghostColor={run.stage === 'move' ? 'black' : null} onPointClick={(p) => onChange(choosePracticePoint(run, p))} />
       <p className="board-caption">{run.view === 'reply' ? '演示：白棋可能这样应对' : run.view === 'contrast-before' ? '对照：这块棋只剩一个眼，没有外气' : run.view === 'contrast' ? '对照：白棋填最后一气，黑棋被提走' : run.preview?.ok && run.view === 'after' ? '落子后' : scene.kind === 'eyes' ? '这一步暂时替白棋试下' : '9 路练习 · 你执黑'}</p>
     </>}
       primary={<>
-        {!scene.guided && !run.message && !run.preview && !done && run.stage !== 'reason' && <p className="step-intro">{scene.intro}</p>}
+        {!practice && !scene.guided && !run.message && !run.preview && !done && run.stage !== 'reason' && <p className="step-intro">{scene.intro}</p>}
         {run.preview && <>{(!run.message || run.view === 'reply') && <p className="board-brief">{run.view === 'reply' ? '演示：白棋能占住最后一气，提走危险黑棋。' : briefExplanation(run.preview)}</p>}{run.preview.ok && <>
           <div className="actions">
           {run.view !== 'before' && <button className="button button--ghost" onClick={() => onChange({ ...run, view: 'before' })}>下之前</button>}
@@ -93,6 +90,6 @@ export function SurvivalPage({ run, onChange, onRuleSequence, practice, ...next 
         {reveal && target && <p className="small">目标棋块：{target.stones.length} 颗棋，{target.liberties.length} 口气。</p>}
         {scene.kind === 'eyes' && onRuleSequence && <button className="text-button" onClick={onRuleSequence}>分步看：为什么不算自杀？</button>}
       </details>
-      {!done && restart}
+      {!done && (!practice || run.message || run.preview || run.hint > 0 || run.mistakes > 0 || run.selected.length > 0) && restart}
     </BoardLayout>
 }

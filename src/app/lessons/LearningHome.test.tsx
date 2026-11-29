@@ -66,7 +66,7 @@ describe('首页：一子一气与卷目', () => {
       '第壹卷：认识规则', '第贰卷：保住自己的棋', '第叁卷：吃掉对方的棋',
       '第肆卷：围地与终局', '第伍卷：九路策略入门', '第陆卷：从看懂到自己下',
     ])
-    expect(screen.getByRole('region', { name: '保住自己的棋' }).querySelectorAll('button')).toHaveLength(4)
+    expect(screen.getByRole('region', { name: '保住自己的棋' }).querySelectorAll('button')).toHaveLength(5)
     click('第叁卷：吃掉对方的棋')
     expect(screen.getByRole('region', { name: '吃掉对方的棋' }).querySelectorAll('button')).toHaveLength(5)
     for (const name of ['1. 关住白棋的出路（打吃方向）', '2. 一手叫吃两块棋（双打吃）',

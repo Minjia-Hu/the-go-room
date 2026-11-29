@@ -1,4 +1,5 @@
 import { PRACTICE_DANGER_SCENES, PRACTICE_RESCUE_SCENES, PRIORITY_SCENES } from '../../content/practiceExtras'
+import { EYE_LESSON, DEAD_EXERCISE } from '../../content/lifeAndDeath'
 import { LESSONS } from '../../content/lessons'
 import { LADDER_DEFENSE_SCENES } from '../../content/ladderDefense'
 import { defenseCompletion } from './ladderDefenseRunner'
@@ -18,6 +19,10 @@ export type Completion = 'guided' | 'independent' | 'retry' | 'hint' | 'demo'
 export const COMPLETION_LABELS: Record<Completion, string> = {
   guided: '跟着引导完成', independent: '独立完成', retry: '重试后完成', hint: '借助提示完成', demo: '跟着演示完成',
 }
+export function practiceCompletion(run: { readonly help: number; readonly mistakes: number }): Completion {
+  return run.help > 0 ? 'hint' : run.mistakes > 0 ? 'retry' : 'independent'
+}
+
 export interface LearningUnit {
   readonly id: string
   readonly page: Exclude<LearningSession['page'], 'home'>
@@ -29,8 +34,10 @@ export const LEARNING_UNITS: readonly LearningUnit[] = [
   ...LESSONS.map((lesson, index) => ({ id: `rules/${lesson.id}`, page: 'rules' as const, index, title: lesson.title })),
   ...RULE_SEQUENCE_SCENES.map((scene, index) => ({ id: `rule-sequence/${scene.id}`, page: 'rule-sequence' as const, index, title: scene.title })),
   ...SURVIVAL_SCENES.map((scene, index) => ({ id: `survival/${scene.id}`, page: 'survival' as const, index, title: `生存练习 ${scene.course} · ${scene.guided ? '一起练习' : '自己试试'}：${scene.title}` })),
+  EYE_LESSON,
   ...CAPTURE_SCENES.map((scene, index) => ({ id: `capture/${scene.id}`, page: 'capture' as const, index, title: `吃子技巧 ${scene.lesson} · ${scene.guided ? '一起练习' : '自己试试'}：${scene.title}` })),
   ...ENDGAME_LESSONS.map((lesson, index) => ({ id: `endgame/${lesson.id}`, page: 'endgame' as const, index, title: lesson.title })),
+  DEAD_EXERCISE,
   ...STRATEGY_LESSONS.map((lesson, index) => ({ id: `strategy/${lesson.id}`, page: 'strategy' as const, index, title: lesson.title })),
   { id: 'walkthrough/full-game', page: 'walkthrough', index: 0, title: '一盘九路，从头到尾' },
   ...INDEPENDENT_SCENES.map((scene, index) => ({ id: `independent/${scene.id}`, page: 'independent' as const, index, title: `独立练习 · 第 ${index + 1} 题` })),
@@ -61,16 +68,18 @@ export function recordLearningProgress(progress: LearningProgress, session: Lear
   if (isLessonDone(session.rules.run)) record(`rules/${session.rules.run.lesson.id}`, 'guided')
   session.sequence.solved.forEach((index) => record(`rule-sequence/${RULE_SEQUENCE_SCENES[index].id}`, 'guided'))
   session.runs.forEach((run) => { if (run.stage === 'done') record(`survival/${run.scene.id}`, survivalCompletion(run)) })
+  if (session.eyes.diagram === 1 && session.eyes.tried) record(EYE_LESSON.id, 'guided')
+  if (session.deadCheck.stage === 'done') record(DEAD_EXERCISE.id, session.deadCheck.retried ? 'retry' : 'independent')
   session.captureRuns.forEach((run) => { if (run.stage === 'done') record(`capture/${run.scene.id}`, captureCompletion(run)) })
   session.endgameRuns.forEach((run) => { if (run.done) record(`endgame/${run.lesson.id}`, run.assisted ? 'hint' : 'guided') })
   session.strategyRuns.forEach((run) => { if (run.done) record(`strategy/${run.lesson.id}`, 'guided') })
   if (session.walk.furthest === WALK_MOVES.length && WALK_QUESTIONS.every((question) => session.walk.answered.includes(question.step))) record('walkthrough/full-game', 'guided')
   session.independentRuns.forEach((run) => {
-    if (run.stage === 'done') record(`independent/${run.scene.id}`, run.help > 0 ? 'hint' : run.mistakes > 0 ? 'retry' : 'independent')
+    if (run.stage === 'done') record(`independent/${run.scene.id}`, practiceCompletion(run))
   })
   session.practiceDangerRuns.forEach((run) => { if (run.stage === 'done') record(`practice/${run.scene.id}`, survivalCompletion(run)) })
   for (const run of [...session.practiceRescueRuns, ...session.priorityRuns]) {
-    if (run.stage === 'done') record(`practice/${run.scene.id}`, run.help > 0 ? 'hint' : run.mistakes > 0 ? 'retry' : 'independent')
+    if (run.stage === 'done') record(`practice/${run.scene.id}`, practiceCompletion(run))
   }
   session.ladderDefenseRuns.forEach((run) => { if (run.stage === 'done') record(`practice/${run.scene.id}`, defenseCompletion(run)) })
   const lastVisited = options.visit === false ? progress.lastVisited : currentLearningUnit(session)?.id ?? progress.lastVisited
@@ -90,6 +99,7 @@ export function continueLearningUnit(progress: LearningProgress): LearningUnit |
   }
   const remaining = ordered.filter(unit => unit.page !== 'rule-sequence' && !progress.completed[unit.id])
   return remaining.find(unit => {
+    if (unit.page === 'dead-check') return false
     if (unit.page === 'survival') return SURVIVAL_SCENES[unit.index].guided
     if (unit.page === 'capture') return CAPTURE_SCENES[unit.index].guided
     return true

@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef } from 'react'
 import type { LearningSession } from './learningSession'
-import { COMPLETION_LABELS } from './learningProgress'
 import type { LearningUnit } from './learningProgress'
-import { PRACTICE_GROUP_NUMBERS, PRACTICE_GROUPS, PRACTICE_ITEMS, nextPracticeItem, practiceLabels } from './practiceCatalog'
+import { PRACTICE_GROUP_NUMBERS, PRACTICE_GROUPS, PRACTICE_ITEMS, nextPracticeItem } from './practiceCatalog'
 import type { PracticeItem } from './practiceCatalog'
+import { DeadCheckPage } from './DeadCheckPage'
 import { LadderDefensePage } from './LadderDefensePage'
 import { PriorityPage } from './PriorityPage'
 import { CapturePage } from './CapturePage'
@@ -42,8 +42,7 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
     const next = nextPracticeItem(session.progress, active.id)
     const onNext = () => next ? onOpen(next) : returnToHub()
     const nextLabel = next ? '下一道练习' : '返回练习列表'
-    const mode = completed[active.id]
-    return <>
+    return <div className="practice-exercise">
       {notice}
       <DirectoryToolbar title={`练 · ${active.group}`} navLabel={`${active.group}练习目录`}
         autoCloseKey={active.id} catalog={{ label: '全部练习', onOpen: returnToHub }}>
@@ -59,10 +58,12 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
         </div>
       </DirectoryToolbar>
       {active.source === 'survival' || active.source === 'danger'
-        ? <SurvivalPage run={(active.source === 'survival' ? session.runs : session.practiceDangerRuns)[active.index]} practice={practiceLabels(active)} nextLabel={nextLabel} onNext={onNext}
+        ? <SurvivalPage run={(active.source === 'survival' ? session.runs : session.practiceDangerRuns)[active.index]} practice nextLabel={nextLabel} onNext={onNext}
             onChange={(run) => { const key = active.source === 'survival' ? 'runs' : 'practiceDangerRuns'; onChange({ ...session, [key]: session[key].map((old, index) => index === active.index ? run : old) }) }} />
+        : active.source === 'dead-check'
+          ? <DeadCheckPage practice run={session.deadCheck} nextLabel={nextLabel} onNext={onNext} onChange={deadCheck => onChange({ ...session, deadCheck })} />
         : active.source === 'capture'
-          ? <CapturePage key={active.id} run={session.captureRuns[active.index]} practice={practiceLabels(active)} nextLabel={nextLabel} onNext={onNext}
+          ? <CapturePage key={active.id} run={session.captureRuns[active.index]} practice nextLabel={nextLabel} onNext={onNext}
               onChange={(run) => onChange({ ...session, captureRuns: session.captureRuns.map((old, index) => index === active.index ? run : old) })} />
         : active.source === 'ladder-defense'
           ? <LadderDefensePage run={session.ladderDefenseRuns[active.index]} nextLabel={nextLabel} onNext={onNext}
@@ -70,14 +71,9 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
         : active.source === 'priority'
           ? <PriorityPage run={session.priorityRuns[active.index]} nextLabel={nextLabel} onNext={onNext}
               onChange={(run) => onChange({ ...session, priorityRuns: session.priorityRuns.map((old, index) => index === active.index ? run : old) })} />
-          : <IndependentPage run={(active.source === 'independent' ? session.independentRuns : session.practiceRescueRuns)[active.index]} index={active.index} practice={practiceLabels(active)} allDone={false} nextLabel={nextLabel} onNext={onNext}
+          : <IndependentPage run={(active.source === 'independent' ? session.independentRuns : session.practiceRescueRuns)[active.index]} index={active.index} practiceTitle={active.title} allDone={false} nextLabel={nextLabel} onNext={onNext}
               onChange={(run) => { const key = active.source === 'independent' ? 'independentRuns' : 'practiceRescueRuns'; onChange({ ...session, [key]: session[key].map((old, index) => index === active.index ? run : old) }) }} />}
-      {mode && <p className="completion-note learning-recorded" aria-label="已记录的学习结果">
-        {active.courseUnit
-          ? `你在课程「${active.courseUnit.title}」做过这道题：${COMPLETION_LABELS[mode]}。可以再练一次，保留最好的一次记录。`
-          : `已有记录：${COMPLETION_LABELS[mode]}。可以再练一次；保留最好的一次记录。`}
-      </p>}
-    </>
+    </div>
   }
   const next = nextPracticeItem(session.progress)
   const count = PRACTICE_ITEMS.filter((item) => completed[item.id] === 'independent').length

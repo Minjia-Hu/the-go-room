@@ -6,7 +6,7 @@ import { App } from '../App'
 import { pageFromHash } from '../router'
 import { CAPTURE_SCENES } from '../../content/capture'
 import { INDEPENDENT_SCENES } from '../../content/independent'
-import { LEARNING_KEY, LEARNING_UNITS, emptyLearningProgress } from './learningProgress'
+import { LEARNING_KEY, emptyLearningProgress } from './learningProgress'
 import type { Completion } from './learningProgress'
 import { PRACTICE_GROUPS, PRACTICE_ITEMS } from './practiceCatalog'
 
@@ -29,6 +29,15 @@ const allIndependent = Object.fromEntries(PRACTICE_ITEMS.map((item) => [item.id,
 
 describe('practice hub', () => {
   const shared = PRACTICE_ITEMS.filter((item) => item.courseUnit)
+  it('角上的三颗棋完成后显示本手的气数变化', () => {
+    render(<App />)
+    click('角上的三颗棋')
+    point(0, 0); point(0, 2); click('确认这一手')
+    click('因为与原棋块相连，整块接触到更多空点')
+    expect(screen.getByText('独立完成', { selector: '.turn' })).toBeTruthy()
+    expect(screen.getByRole('status').textContent).toBe('黑棋接在这里，整块棋从一口气变成了两口气。')
+    expect(screen.queryByText(/本次提示：|需要重试的判断：/)).toBeNull()
+  })
   it('shows both home catalogs and opens each numbered practice group independently', () => {
     window.location.hash = '#/lessons'
     render(<App />)
@@ -67,7 +76,7 @@ describe('practice hub', () => {
     expect(within(screen.getByRole('region', { name: '练习分组' })).queryByRole('button', { name: '全部练习' })).toBeNull()
     click('练习')
     expect(screen.getByRole('heading', { name: '全部练习' })).toBeTruthy()
-    expect(screen.getAllByRole('listitem')).toHaveLength(26)
+    expect(screen.getAllByRole('listitem')).toHaveLength(27)
   })
   it('lists the active group and preserves the current attempt when browsing it', () => {
     window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ ...emptyLearningProgress(), lastVisited: 'rules/ko' }))
@@ -98,29 +107,21 @@ describe('practice hub', () => {
     expect(screen.getByText('独立完成')).toBeTruthy()
     expect(stored().lastVisited).toBe('rules/ko')
   })
-  it('shows the practice group and shared caption on all course exercises', () => {
-    render(<App />)
-    for (const item of shared) {
-      click(item.title)
-      expect(screen.getByText(`练 · ${item.group} · 课程里的检验题`)).toBeTruthy()
-      expect(screen.getByText('换个局面，自己判断')).toBeTruthy()
-      click('练习')
-    }
-  })
-  it('names the matching course unit in a shared completion record', () => {
+  it('opens every exercise with a task and without counters, old results or a premature restart', () => {
     window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ ...emptyLearningProgress(), completed: allIndependent }))
     render(<App />)
-    for (const item of shared) {
+    for (const item of PRACTICE_ITEMS) {
       click(item.title)
-      const unit = LEARNING_UNITS.find((entry) => entry.id === item.id)!
-      expect(screen.getByLabelText('已记录的学习结果').textContent).toBe(
-        `你在课程「${unit.title}」做过这道题：独立完成。可以再练一次，保留最好的一次记录。`)
+      expect(screen.getByRole('heading', { level: 2 })).toBeTruthy()
+      expect(screen.queryByText(/本次提示：/)).toBeNull()
+      expect(screen.queryByLabelText('已记录的学习结果')).toBeNull()
+      expect(screen.queryByRole('button', { name: /重[做来]这一题/ })).toBeNull()
       click('练习')
     }
   })
   it('labels only the twelve course exercises in the practice list', () => {
     render(<App />)
-    expect(screen.getAllByText('课程题')).toHaveLength(12)
+    expect(screen.getAllByText('课程题')).toHaveLength(13)
     for (const item of shared) {
       const row = screen.getByRole('button', { name: item.title }).closest('li')!
       expect(within(row).getByText('课程题')).toBeTruthy()
@@ -133,7 +134,7 @@ describe('practice hub', () => {
     expect(within(nav).getAllByRole('button').map((button) => button.textContent)).toEqual(['学', '练', '弈', '复'])
     expect(screen.getByRole('button', { name: '练习' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('button', { name: '练习' }).title).toBe('练习')
-    expect(screen.getAllByRole('listitem')).toHaveLength(26)
+    expect(screen.getAllByRole('listitem')).toHaveLength(27)
   })
   it('uses per-kind numbering consistently in the list and exercise, with short explanation titles', () => {
     render(<App />)
@@ -177,8 +178,11 @@ describe('practice hub', () => {
     if (mode === 'hint') click('给我一点思路')
     else point(8, 8)
     click('练习'); click('延伸 · 第 1 题')
-    expect(screen.getByText(mode === 'hint' ? /本次提示：1 次/ : /需要重试的判断：1 次/)).toBeTruthy()
+    expect(screen.queryByText(/本次提示：/)).toBeNull()
+    expect(screen.getByRole('status').textContent).toContain(mode === 'hint' ? '任意一颗' : '请点一颗黑棋')
     finishExtend()
+    expect(screen.getByText(mode === 'hint' ? '借助提示完成' : '重试后完成', { selector: '.turn' })).toBeTruthy()
+    expect(screen.queryByText(/本次提示：|需要重试的判断：/)).toBeNull()
     expect(stored().completed['independent/extend-1']).toBe(mode)
     expect(stored().lastVisited).toBeNull()
     click('练习')
@@ -188,8 +192,8 @@ describe('practice hub', () => {
     if (mode === 'hint') click('给我一点思路')
     else point(8, 8)
     finishExtend(); click('下一道练习')
-    expect(screen.getByText('第一步：找危险棋块')).toBeTruthy()
-    expect(screen.getByText(/本次提示：0 次 · 需要重试的判断：0 次/)).toBeTruthy()
+    expect(screen.getByText('点一下只剩一口气的那块黑棋。')).toBeTruthy()
+    expect(screen.queryByText(/本次提示：/)).toBeNull()
     finishExtend()
     expect(stored().completed['independent/extend-1']).toBe('independent')
     click('返回练习列表')
@@ -214,7 +218,7 @@ describe('practice hub', () => {
     render(<App />)
     const capture = screen.getByRole('region', { name: '提子' })
     fireEvent.click(within(capture.querySelector('li')!).getByRole('button', { name: /相关讲解/ }))
-    expect(window.location.hash).toBe('#/lessons')
+    expect(window.location.hash).toBe('#/lessons/survival/escape-guided')
     expect(screen.getByRole('button', { name: '教学' }).getAttribute('aria-current')).toBe('page')
     expect(screen.getByRole('heading', { name: '给自己的棋找出路' })).toBeTruthy()
     expect(stored().lastVisited).toBe('survival/escape-guided')
@@ -224,7 +228,7 @@ describe('practice hub', () => {
     click('练一道'); point(0, 3); point(0, 5); click('下一道练习')
     view.unmount(); view = render(<App />)
     expect(screen.getByRole('heading', { name: '全部练习' })).toBeTruthy()
-    expect(screen.getByText('1 / 26')).toBeTruthy()
+    expect(screen.getByText('1 / 27')).toBeTruthy()
     expect(screen.queryByRole('button', { name: '交叉点 0,0' })).toBeNull()
     click('练一道')
     expect(screen.getByRole('heading', { name: '边上三颗棋，共用几口气' })).toBeTruthy()
@@ -235,7 +239,7 @@ describe('practice hub', () => {
     render(<App />)
     click('练一道'); point(0, 3); point(0, 5); click('练习')
     expect(screen.getByRole('alert').textContent).toContain('未能保存')
-    expect(screen.getByText('1 / 26')).toBeTruthy()
+    expect(screen.getByText('1 / 27')).toBeTruthy()
   })
 })
 
@@ -257,7 +261,7 @@ it('生存题答错后保留重试记录和推荐资格，独立重做才升级�
   expect(stored().completed['survival/danger-check']).toBe('independent')
   expect(stored().lastVisited).toBe('rules/ko')
   click('返回练习列表')
-  expect(screen.getByText('26 / 26')).toBeTruthy()
+  expect(screen.getByText('27 / 27')).toBeTruthy()
   expect(screen.queryByRole('button', { name: '练一道' })).toBeNull()
 })
 
@@ -281,7 +285,7 @@ it('先后判断展示真实回应，必须解释原因才记录，刷新保留�
   cleanup(); render(<App />)
   expect(screen.getByText('重试后完成')).toBeTruthy()
   click('教学')
-  expect(screen.getByRole('heading', { name: '已完成 0 / 37 个课程与练习' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '已完成 0 / 39 个课程与练习' })).toBeTruthy()
   expect(screen.queryByRole('button', { name: '继续学习' })).toBeNull()
 })
 
@@ -321,7 +325,7 @@ it('别被吃两题按顺序推荐，全部独立完成后返回练习列表', (
   expect(stored().completed[ids[1]]).toBe('independent')
   expect(stored().lastVisited).toBe('rules/ko')
   click('返回练习列表')
-  expect(screen.getByText('26 / 26')).toBeTruthy()
+  expect(screen.getByText('27 / 27')).toBeTruthy()
 })
 
 it.each(CAPTURE_SCENES.filter(scene => !scene.guided && scene.lesson >= 4))('$id 从提子组续做并保存课程记录，保留续读位置', (scene) => {
@@ -336,5 +340,20 @@ it.each(CAPTURE_SCENES.filter(scene => !scene.guided && scene.lesson >= 4))('$id
   expect(stored().lastVisited).toBe('rules/ko')
   click('练习'); click(scene.title)
   expect(screen.getByText(`追吃中 · 已下 0 手 / 最多 ${scene.maxMoves} 手`)).toBeTruthy()
-  expect(screen.getByLabelText('已记录的学习结果').textContent).toContain('独立完成')
+  expect(screen.queryByLabelText('已记录的学习结果')).toBeNull()
+})
+
+it('辨死活须先标记再提子，课程和专项练习共享最好记录', () => {
+  render(<App />)
+  click('数子前，哪块棋该拿掉？')
+  point(0, 0); click('确认标记')
+  expect(screen.getByRole('status').textContent).toContain('两个分开的眼')
+  point(0, 6); point(1, 6)
+  expect(screen.queryByRole('button', { name: '确认标记' })).toBeNull()
+  point(0, 7); click('确认标记')
+  expect(stored()?.completed['endgame/dead-check']).toBeUndefined()
+  point(1, 7)
+  expect(stored().completed['endgame/dead-check']).toBe('retry')
+  click('重做这一题'); point(0, 6); click('确认标记'); point(1, 7)
+  expect(stored().completed['endgame/dead-check']).toBe('independent')
 })

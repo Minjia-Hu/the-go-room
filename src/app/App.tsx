@@ -1,12 +1,12 @@
-import { useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { InkMark } from './InkMark'
 import { openPracticeItem, type PracticeItem } from './lessons/practiceCatalog'
 import { PracticePage } from './lessons/PracticePage'
 import { LearningPage } from './lessons/LearningPage'
-import { createLearningSession, openLearningUnit, restoreLearningSession } from './lessons/learningSession'
+import { createLearningSession, openLearningUnit } from './lessons/learningSession'
 import type { LearningSession } from './lessons/learningSession'
-import { emptyLearningProgress, readLearningProgress, recordLearningProgress, writeLearningProgress } from './lessons/learningProgress'
+import { currentLearningUnit, LEARNING_UNITS, emptyLearningProgress, readLearningProgress, recordLearningProgress, writeLearningProgress } from './lessons/learningProgress'
 import type { LearningProgress } from './lessons/learningProgress'
 import { PlayPage } from './play/PlayPage'
 import { createPlaySession } from './play/session'
@@ -27,7 +27,7 @@ const NAV: readonly { page: Page; label: string; glyph: string }[] = [
 ]
 
 export function App() {
-  const [page, navigate] = usePage()
+  const { page, lessonId, navigate } = usePage()
   const [activePractice, setActivePractice] = useState<PracticeItem | null>(null)
   const [catalogVisit, setCatalogVisit] = useState(0)
   // 离开练习后，下次从导航或浏览器历史进入时先显示题目列表。
@@ -40,7 +40,7 @@ export function App() {
     try { return readLearningProgress(window.localStorage) }
     catch { return { progress: emptyLearningProgress(), message: '无法读取此浏览器的学习记录，本次仍可正常学习。' } }
   })
-  const [learning, setLearning] = useState(() => restoreLearningSession(loadedLearning.progress))
+  const [learning, setLearning] = useState(() => ({ ...createLearningSession(), progress: loadedLearning.progress }))
   const [learningMessage, setLearningMessage] = useState<string | null>(loadedLearning.message)
   const [session, setSession] = useState(() => createPlaySession(Date.now()))
   const [coaching, setCoaching] = useState(() => { try { return readCoaching(window.localStorage) } catch { return true } })
@@ -58,14 +58,28 @@ export function App() {
     setLearningMessage(saved ? null : '学习记录未能保存到此浏览器。本次操作仍有效，刷新后可能丢失新进度或恢复旧记录。')
   }
 
+  const unit = LEARNING_UNITS.find(entry => entry.id === lessonId)
+  if (page === 'lessons' && currentLearningUnit(learning)?.id !== unit?.id) {
+    // 同步直接访问与浏览器历史。回首页只改变视图，保留书签。
+    const next = unit ? openLearningUnit(learning, unit) : { ...learning, page: 'home' as const }
+    const progress = unit && !loadedLearning.message ? recordLearningProgress(learning.progress, next) : learning.progress
+    setLearning({ ...next, progress })
+  }
+
+  const previousProgress = useRef(loadedLearning.progress)
+  useEffect(() => {
+    if (previousProgress.current === learning.progress) return
+    previousProgress.current = learning.progress
+    saveLearning(learning.progress)
+  }, [learning.progress])
+
   function changeLearning(next: LearningSession, visit = true) {
     const progress = recordLearningProgress(learning.progress, next, { visit })
-    if (progress !== learning.progress) saveLearning(progress)
     setLearning({ ...next, progress })
+    if (visit) navigate('lessons', currentLearningUnit(next)?.id)
   }
   function clearLearning() {
     const next = createLearningSession()
-    saveLearning(next.progress)
     setLearning(next)
   }
 
@@ -146,7 +160,7 @@ export function App() {
         {page === 'lessons' && <LearningPage catalogVisit={catalogVisit} onPractice={openPractice} session={learning} onChange={changeLearning} onPlay={() => navigate('play')}
           storageMessage={learningMessage} onClear={clearLearning} />}
         {page === 'practice' && <PracticePage active={activePractice} onOpen={openPractice} session={learning} onChange={(next) => changeLearning(next, false)}
-          onLesson={(unit) => { changeLearning(openLearningUnit(learning, unit)); navigate('lessons') }}
+          onLesson={unit => changeLearning(openLearningUnit(learning, unit))}
           onPlay={() => navigate('play')} storageMessage={learningMessage} />}
         {page === 'play' && <PlayPage session={session} onChange={setSession} onFinish={finish} coaching={coaching} onCoachingChange={changeCoaching} preferenceMessage={preferenceMessage} />}
         {page === 'replay' && <ReplayPage games={games} selectedId={selectedId} onSelect={setSelectedId} onPlay={() => navigate('play')} storageMessage={storageMessage} />}
