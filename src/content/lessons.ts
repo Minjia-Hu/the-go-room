@@ -4,6 +4,11 @@ export type { Lesson, LessonStep, PlaceStep, PointHint, SelectStep } from './typ
 
 const EMPTY_9 = ['.........', '.........', '.........', '.........', '.........', '.........', '.........', '.........', '.........']
 
+const koTake = { x: 4, y: 3 }
+const whiteCapture = { x: 3, y: 3 }
+const threat = { x: 6, y: 8 }
+const reply = { x: 5, y: 7 }
+
 export const LESSONS: readonly Lesson[] = [
   {
     id: 'place',
@@ -90,25 +95,51 @@ export const LESSONS: readonly Lesson[] = [
   {
     id: 'ko',
     title: '劫',
-    intro: '有一种形状,双方可以你提我一子、我提你一子,没完没了。规则规定:刚被提的那个点不能马上提回去。这叫"劫"。',
-    rows: ['.........', '.........', '...XO....', '..X.XO...', '...XO....', '.........', '.........', '.........', '.........'],
+    intro: '白刚提走一颗黑子。看看黑棋怎样争回这个点。',
+    rows: ['.........', '.........', '...XO....', '..X.XO...', '...XO....', '.........', '......XX.', '......OOX', '.......X.'],
     toPlay: 'white',
-    setupMoves: [{ x: 3, y: 3 }],
+    setupMoves: [whiteCapture],
     steps: [
       {
-        kind: 'place',
-        goal: '白刚刚下了带圈的那颗子,提了你一子。试着马上提回去。',
-        accept: [],
-        expectReject: { point: { x: 4, y: 3 }, reason: 'repeated-position' },
+        kind: 'place', goal: '执黑点 A，试着马上提回白子。',
+        marker: { point: koTake, text: 'A' }, accept: [],
+        expectReject: { point: koTake, reason: 'repeated-position' },
         fallbackHint: '先试试在刚被提子的位置提回去。',
-        success: '下不了。这就是劫:不能让棋盘回到刚才的样子。要先在别处下一手,如果对方不应,下一手才能提回。',
+        success: '马上提回会让全盘回到白棋落子前，所以这一手不能下。这就是劫。',
       },
       {
-        kind: 'place',
-        goal: '在别处下一手。',
-        accept: 'any-legal',
-        fallbackHint: '请点一个空的交叉点。',
-        success: '你先在别处下了一手。能否回提仍要看之后的盘面是否重复。认识规则之后，接着练习怎样保住自己的棋，也可以直接开始陪练。',
+        kind: 'place', goal: '黑棋换到右下角，在 B 叫吃两颗白子。',
+        marker: { point: threat, text: 'B' }, accept: [threat],
+        fallbackHint: '找右下角的 B，让相连的两颗白子只剩一口气。',
+        success: '如果白棋不救，黑棋下一手就能提走这两子。这样的威胁叫劫材。',
+      },
+      {
+        kind: 'place', goal: '换执白棋，在 C 长出一手，救出这两子。',
+        marker: { point: reply, text: 'C' }, accept: [reply],
+        fallbackHint: '点 C，让这两颗白子向左长出新的气。',
+        success: '白棋应了劫。右下角多了黑白各一子，全盘已经变了。',
+      },
+      {
+        kind: 'place', goal: '现在执黑，再试一次在 A 提回。',
+        marker: { point: koTake, text: 'A' }, accept: [koTake],
+        fallbackHint: '回到上方的 A，试着提回刚才那颗白子。',
+        success: '这次提回成功。现在轮到白棋，白棋也不能立刻回提。',
+      },
+      {
+        kind: 'variation', goal: '如果白棋不救右下角，会怎样？',
+        button: '回到黑棋找劫材之后', setupMoves: [whiteCapture, threat],
+      },
+      {
+        kind: 'place', goal: '这次执白点 A，填住劫口。',
+        marker: { point: koTake, text: 'A' }, accept: [koTake],
+        fallbackHint: '在上方的 A 补一颗白子。',
+        success: '白棋填住了劫口，黑棋已经提不回来。右下角的两颗白子还有一口气。',
+      },
+      {
+        kind: 'place', goal: '执黑点 C，兑现刚才的威胁。',
+        marker: { point: reply, text: 'C' }, accept: [reply],
+        fallbackHint: '看看右下角两颗白子的最后一口气。',
+        success: '黑棋提走了右下两颗白子。白棋救这两子，黑棋就能回提劫；白棋填劫，黑棋就能吃这两子。',
       },
     ],
   },

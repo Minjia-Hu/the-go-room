@@ -1,3 +1,4 @@
+import { PASS_EXERCISE, passCheckDone, startPassCheck } from '../../content/passCheck'
 import { DEAD_EXERCISE } from '../../content/lifeAndDeath'
 import { startDeadCheck } from './lifeAndDeathRuns'
 import { LADDER_DEFENSE_SCENES } from '../../content/ladderDefense'
@@ -19,7 +20,7 @@ export const PRACTICE_GROUP_NUMBERS = ['壹', '贰', '叁', '肆', '伍', '陆',
 export interface PracticeItem {
   readonly id: string
   readonly group: typeof PRACTICE_GROUPS[number]
-  readonly source: 'dead-check' | 'capture' | 'survival' | 'independent' | 'danger' | 'rescue' | 'priority' | 'ladder-defense'
+  readonly source: 'pass-check' | 'dead-check' | 'capture' | 'survival' | 'independent' | 'danger' | 'rescue' | 'priority' | 'ladder-defense'
   readonly index: number
   readonly title: string
   readonly courseUnit?: LearningUnit
@@ -55,6 +56,7 @@ const items: Omit<PracticeItem, 'relatedTitle'>[] = [
       index, title: scene.title, related: related(`capture/${guidedId}`) }]
   }),
   ...PRIORITY_SCENES.map((scene, index) => ({ id: `practice/${scene.id}`, group: '先后判断' as const, source: 'priority' as const, index, title: scene.title, related: related(scene.related) })),
+  { ...PASS_EXERCISE, group: '先后判断', source: 'pass-check', related: related('endgame/ending') },
   ...LADDER_DEFENSE_SCENES.map((scene, index) => ({
     id: `practice/${scene.id}`, group: '别被吃' as const, source: 'ladder-defense' as const,
     index, title: scene.title, related: related('capture/ladder-guided'),
@@ -78,6 +80,7 @@ export function nextPracticeItem(progress: LearningProgress, afterId?: string): 
 
 /** 只重新开始已做完的 run，保留未完成尝试、课程位置和最好记录。 */
 export function openPracticeItem(session: LearningSession, item: PracticeItem): LearningSession {
+  if (item.source === 'pass-check') return passCheckDone(session.passCheck) ? { ...session, passCheck: startPassCheck() } : session
   if (item.source === 'dead-check') return session.deadCheck.stage === 'done' ? { ...session, deadCheck: startDeadCheck() } : session
   if (item.source === 'capture') {
     if (session.captureRuns[item.index].stage !== 'done') return session

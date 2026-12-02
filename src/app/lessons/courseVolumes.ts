@@ -1,3 +1,4 @@
+import { PASS_EXERCISE } from '../../content/passCheck'
 import { EYE_LESSON, DEAD_EXERCISE } from '../../content/lifeAndDeath'
 import { CAPTURE_SCENES } from '../../content/capture'
 import { SURVIVAL_SCENES } from '../../content/survival'
@@ -38,7 +39,7 @@ function paired(page: 'survival' | 'capture'): Group[] {
 function numbered(page: 'endgame' | 'strategy'): Group[] {
   return units(page).map(unit => ({ entries: [
     { unit, title: `${unit.index + 1}. ${unit.title}` },
-    ...(unit.id === 'endgame/ending' ? [{ unit: DEAD_EXERCISE, title: DEAD_EXERCISE.title, tag: '练习' as const }] : []),
+    ...(unit.id === 'endgame/ending' ? [DEAD_EXERCISE, PASS_EXERCISE].map(exercise => ({ unit: exercise, title: exercise.title, tag: '练习' as const })) : []),
   ] }))
 }
 

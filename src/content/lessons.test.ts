@@ -43,6 +43,10 @@ describe('LESSONS', () => {
   it.each(LESSONS.map((l) => [l.id, l] as const))('%s:每一步都能按正确答案走通', (_id, lesson) => {
     let game = setUp(lesson)
     for (const step of lesson.steps) {
+      if (step.kind === 'variation') {
+        game = setUp({ ...lesson, setupMoves: step.setupMoves })
+        continue
+      }
       if (step.kind === 'select') {
         expect(step.targets.length).toBeGreaterThan(0)
         for (const p of step.targets) expect(getCell(game.board, p)).toBeNull()

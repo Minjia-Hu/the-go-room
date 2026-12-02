@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { getCell } from '../../engine'
 import { LESSONS } from '../../content/lessons'
 import type { Lesson } from '../../content/lessons'
-import { clickPoint, currentStep, isLessonDone, lessonMarks, startLesson } from './lessonRunner'
+import { beginVariation, clickPoint, currentStep, isLessonDone, lessonMarks, startLesson } from './lessonRunner'
 
 function lesson(id: string): Lesson {
   return LESSONS.find((l) => l.id === id)!
@@ -76,7 +76,7 @@ describe('place 步骤', () => {
     expect(run.game).toBe(start.game)
     expect(run.message?.kind).toBe('success')
     expect(run.stepIndex).toBe(1)
-    expect(currentStep(run)?.goal).toBe('在别处下一手。')
+    expect(currentStep(run)?.goal).toContain('在 B 叫吃')
   })
 
   it('expectReject:下在别处只给提示', () => {
@@ -85,10 +85,20 @@ describe('place 步骤', () => {
     expect(run.stepIndex).toBe(0)
   })
 
-  it('劫关卡走完两步', () => {
-    let run = clickPoint(startLesson(lesson('ko')), { x: 4, y: 3 })
-    run = clickPoint(run, { x: 0, y: 0 })
-    expect(getCell(run.game.board, { x: 0, y: 0 })).toBe('black')
+  it('白应劫可回提，白填劫则兑现劫材', () => {
+    const take = { x: 4, y: 3 }, threat = { x: 6, y: 8 }, reply = { x: 5, y: 7 }
+    let run = clickPoint(startLesson(lesson('ko')), take)
+    expect(clickPoint(run, { x: 0, y: 0 }).stepIndex).toBe(1)
+    run = clickPoint(run, threat)
+    const fork = run.game
+    run = clickPoint(clickPoint(run, reply), take)
+    expect(run.game.history.at(-1)).toMatchObject({ isKo: true, captured: [{ x: 3, y: 3 }] })
+    expect(isLessonDone(run)).toBe(false)
+    run = beginVariation(run)
+    expect(run.game).toEqual(fork)
+    run = clickPoint(clickPoint(run, take), reply)
+    expect(run.game.history.at(-1)).toMatchObject({ captured: expect.arrayContaining([{ x: 6, y: 7 }, { x: 7, y: 7 }]) })
+    expect(getCell(run.game.board, take)).toBe('white')
     expect(isLessonDone(run)).toBe(true)
   })
 })

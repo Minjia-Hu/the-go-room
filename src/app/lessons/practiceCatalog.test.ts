@@ -9,10 +9,10 @@ import { choosePracticePoint } from './survivalRunner'
 
 const allIndependent = Object.fromEntries(PRACTICE_ITEMS.map((item) => [item.id, 'independent' as Completion]))
 describe('practice catalog', () => {
-  it('keeps thirteen course exercises and adds fourteen practice-only scenes, in seven groups', () => {
-    expect(PRACTICE_ITEMS).toHaveLength(27)
-    expect(new Set(PRACTICE_ITEMS.map((item) => item.id)).size).toBe(27)
-    expect(PRACTICE_GROUPS.map((group) => PRACTICE_ITEMS.filter((item) => item.group === group).length)).toEqual([3, 5, 6, 5, 2, 4, 2])
+  it('keeps fourteen course exercises and adds fourteen practice-only scenes, in seven groups', () => {
+    expect(PRACTICE_ITEMS).toHaveLength(28)
+    expect(new Set(PRACTICE_ITEMS.map((item) => item.id)).size).toBe(28)
+    expect(PRACTICE_GROUPS.map((group) => PRACTICE_ITEMS.filter((item) => item.group === group).length)).toEqual([3, 5, 6, 5, 2, 5, 2])
     for (const item of PRACTICE_ITEMS.filter((item) => item.source === 'survival' || item.source === 'independent')) {
       expect(LEARNING_UNITS.find((unit) => unit.id === item.id)).toMatchObject({ page: item.source, index: item.index })
       const scene = item.source === 'survival' ? SURVIVAL_SCENES[item.index] : INDEPENDENT_SCENES[item.index]

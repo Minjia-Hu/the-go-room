@@ -1,3 +1,4 @@
+import { PASS_EXERCISE, passCheckDone } from '../../content/passCheck'
 import { PRACTICE_DANGER_SCENES, PRACTICE_RESCUE_SCENES, PRIORITY_SCENES } from '../../content/practiceExtras'
 import { EYE_LESSON, DEAD_EXERCISE } from '../../content/lifeAndDeath'
 import { LESSONS } from '../../content/lessons'
@@ -37,7 +38,7 @@ export const LEARNING_UNITS: readonly LearningUnit[] = [
   EYE_LESSON,
   ...CAPTURE_SCENES.map((scene, index) => ({ id: `capture/${scene.id}`, page: 'capture' as const, index, title: `吃子技巧 ${scene.lesson} · ${scene.guided ? '一起练习' : '自己试试'}：${scene.title}` })),
   ...ENDGAME_LESSONS.map((lesson, index) => ({ id: `endgame/${lesson.id}`, page: 'endgame' as const, index, title: lesson.title })),
-  DEAD_EXERCISE,
+  DEAD_EXERCISE, PASS_EXERCISE,
   ...STRATEGY_LESSONS.map((lesson, index) => ({ id: `strategy/${lesson.id}`, page: 'strategy' as const, index, title: lesson.title })),
   { id: 'walkthrough/full-game', page: 'walkthrough', index: 0, title: '一盘九路，从头到尾' },
   ...INDEPENDENT_SCENES.map((scene, index) => ({ id: `independent/${scene.id}`, page: 'independent' as const, index, title: `独立练习 · 第 ${index + 1} 题` })),
@@ -69,6 +70,7 @@ export function recordLearningProgress(progress: LearningProgress, session: Lear
   session.sequence.solved.forEach((index) => record(`rule-sequence/${RULE_SEQUENCE_SCENES[index].id}`, 'guided'))
   session.runs.forEach((run) => { if (run.stage === 'done') record(`survival/${run.scene.id}`, survivalCompletion(run)) })
   if (session.eyes.diagram === 1 && session.eyes.tried) record(EYE_LESSON.id, 'guided')
+  if (passCheckDone(session.passCheck)) record(PASS_EXERCISE.id, session.passCheck.retried ? 'retry' : 'independent')
   if (session.deadCheck.stage === 'done') record(DEAD_EXERCISE.id, session.deadCheck.retried ? 'retry' : 'independent')
   session.captureRuns.forEach((run) => { if (run.stage === 'done') record(`capture/${run.scene.id}`, captureCompletion(run)) })
   session.endgameRuns.forEach((run) => { if (run.done) record(`endgame/${run.lesson.id}`, run.assisted ? 'hint' : 'guided') })
@@ -99,7 +101,7 @@ export function continueLearningUnit(progress: LearningProgress): LearningUnit |
   }
   const remaining = ordered.filter(unit => unit.page !== 'rule-sequence' && !progress.completed[unit.id])
   return remaining.find(unit => {
-    if (unit.page === 'dead-check') return false
+    if (unit.page === 'dead-check' || unit.page === 'pass-check') return false
     if (unit.page === 'survival') return SURVIVAL_SCENES[unit.index].guided
     if (unit.page === 'capture') return CAPTURE_SCENES[unit.index].guided
     return true

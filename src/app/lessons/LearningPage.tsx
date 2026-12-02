@@ -1,3 +1,5 @@
+import { PassCheckPage } from './PassCheckPage'
+import { PASS_EXERCISE } from '../../content/passCheck'
 import { useLayoutEffect, useRef } from 'react'
 import { LESSONS } from '../../content/lessons'
 import { CAPTURE_SCENES } from '../../content/capture'
@@ -123,7 +125,8 @@ export function LearningPage({ onPractice, catalogVisit, session, onChange, onPl
     {session.page === 'rule-sequence' && <RuleSequencePage run={session.sequence} completedSceneIds={LEARNING_UNITS.filter((unit) => unit.page === 'rule-sequence' && completed[unit.id]).map((unit) => unit.id.slice('rule-sequence/'.length))} onChange={(sequence) => onChange({ ...session, sequence })} onReturn={returnFromSequence} returnLabel={session.sequenceReturnTo === 'survival' ? '返回两眼课' : '返回第 4 课 · 禁入点'} />}
     {session.page === 'eye-comparison' && <><EyeComparisonPage run={session.eyes} onChange={eyes => onChange({ ...session, eyes })} onNext={() => openCapture(0)} />
       <div className="learning-toolbar learning-toolbar--quiet archive-note"><button className="text-button" onClick={() => openScene(SURVIVAL_SCENES.length - 2)}>回看两眼课</button><button className="text-button" onClick={() => openCapture(0)}>先跳过这一课</button></div></>}
-    {session.page === 'dead-check' && <><DeadCheckPage run={session.deadCheck} onChange={deadCheck => onChange({ ...session, deadCheck })} onNext={() => openStrategy(0)} nextLabel="学习九路策略" />
+    {session.page === 'pass-check' && <PassCheckPage run={session.passCheck} onChange={passCheck => onChange({ ...session, passCheck })} onNext={() => openStrategy(0)} nextLabel="学习九路策略" />}
+    {session.page === 'dead-check' && <><DeadCheckPage run={session.deadCheck} onChange={deadCheck => onChange({ ...session, deadCheck })} onNext={() => onChange(openLearningUnit(session, PASS_EXERCISE))} nextLabel="下一题 · 现在该停手吗？" />
       <div className="learning-toolbar learning-toolbar--quiet archive-note"><button className="text-button" onClick={() => openEndgame(ENDGAME_LESSONS.length - 1)}>回看终局课</button><button className="text-button" onClick={() => openStrategy(0)}>先跳过这一题</button></div></>}
     {session.page === 'endgame' && <><EndgamePage run={session.endgameRuns[session.endgameIndex]} onChange={(run) => onChange({ ...session, endgameRuns: session.endgameRuns.map((old, index) => index === session.endgameIndex ? run : old) })} isLast={session.endgameIndex === ENDGAME_LESSONS.length - 1} onNext={() => session.endgameIndex === ENDGAME_LESSONS.length - 1 ? onPlay() : openEndgame(session.endgameIndex + 1)} onStrategy={() => openStrategy(0)} practiceIndependent={completed[DEAD_EXERCISE.id] === 'independent'}
         onTry={() => onChange({ ...session, page: 'dead-check', deadCheck: session.deadCheck.stage === 'done' ? startDeadCheck() : session.deadCheck })} />

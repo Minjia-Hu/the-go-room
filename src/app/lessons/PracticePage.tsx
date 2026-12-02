@@ -1,3 +1,4 @@
+import { PassCheckPage } from './PassCheckPage'
 import { useLayoutEffect, useRef } from 'react'
 import type { LearningSession } from './learningSession'
 import type { LearningUnit } from './learningProgress'
@@ -60,6 +61,8 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
       {active.source === 'survival' || active.source === 'danger'
         ? <SurvivalPage run={(active.source === 'survival' ? session.runs : session.practiceDangerRuns)[active.index]} practice nextLabel={nextLabel} onNext={onNext}
             onChange={(run) => { const key = active.source === 'survival' ? 'runs' : 'practiceDangerRuns'; onChange({ ...session, [key]: session[key].map((old, index) => index === active.index ? run : old) }) }} />
+        : active.source === 'pass-check'
+          ? <PassCheckPage run={session.passCheck} nextLabel={nextLabel} onNext={onNext} onChange={passCheck => onChange({ ...session, passCheck })} />
         : active.source === 'dead-check'
           ? <DeadCheckPage practice run={session.deadCheck} nextLabel={nextLabel} onNext={onNext} onChange={deadCheck => onChange({ ...session, deadCheck })} />
         : active.source === 'capture'
