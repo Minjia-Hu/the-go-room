@@ -191,7 +191,7 @@ describe('practice hub', () => {
     click('练一道')
     if (mode === 'hint') click('给我一点思路')
     else point(8, 8)
-    finishExtend(); click('下一道练习')
+    finishExtend(); click('返回练习列表'); click('练一道')
     expect(screen.getByText('点一下只剩一口气的那块黑棋。')).toBeTruthy()
     expect(screen.queryByText(/本次提示：/)).toBeNull()
     finishExtend()
@@ -304,10 +304,10 @@ it('新增认危险与救棋入口完成后保存，相关讲解仍回原课程'
   expect(stored().lastVisited).toBe('strategy/chase')
 })
 
-it('别被吃两题按顺序推荐，全部独立完成后返回练习列表', () => {
+it('别被吃末题返回练习列表，即使前面仍有提子题待练', () => {
   const ids = ['practice/ladder-defense-no-help', 'practice/ladder-defense-with-help']
   window.localStorage.setItem(LEARNING_KEY, JSON.stringify({ ...emptyLearningProgress(), lastVisited: 'rules/ko',
-    completed: Object.fromEntries(Object.entries(allIndependent).filter(([id]) => !ids.includes(id))),
+    completed: Object.fromEntries(Object.entries(allIndependent).filter(([id]) => !ids.includes(id) && id !== 'independent/capture-1')),
   }))
   render(<App />)
   const group = screen.getByRole('region', { name: '别被吃' })
@@ -325,7 +325,9 @@ it('别被吃两题按顺序推荐，全部独立完成后返回练习列表', (
   expect(stored().completed[ids[1]]).toBe('independent')
   expect(stored().lastVisited).toBe('rules/ko')
   click('返回练习列表')
-  expect(screen.getByText('28 / 28')).toBeTruthy()
+  expect(screen.getByText('27 / 28')).toBeTruthy()
+  click('练一道')
+  expect(screen.getByRole('heading', { name: '提子 · 第 1 题' })).toBeTruthy()
 })
 
 it.each(CAPTURE_SCENES.filter(scene => !scene.guided && scene.lesson >= 4))('$id 从提子组续做并保存课程记录，保留续读位置', (scene) => {

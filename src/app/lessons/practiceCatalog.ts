@@ -71,11 +71,10 @@ export const PRACTICE_ITEMS: readonly PracticeItem[] = PRACTICE_GROUPS.flatMap((
   })),
 )
 
-/** 从当前题之后循环寻找；用过帮助的题仍值得再练。 */
+/** 按目录向后寻找尚未独立完成的题。列表入口从第一题开始。 */
 export function nextPracticeItem(progress: LearningProgress, afterId?: string): PracticeItem | undefined {
   const after = PRACTICE_ITEMS.findIndex((item) => item.id === afterId)
-  const ordered = [...PRACTICE_ITEMS.slice(after + 1), ...PRACTICE_ITEMS.slice(0, after + 1)]
-  return ordered.find((item) => progress.completed[item.id] !== 'independent')
+  return PRACTICE_ITEMS.find((item, index) => index > after && progress.completed[item.id] !== 'independent')
 }
 
 /** 只重新开始已做完的 run，保留未完成尝试、课程位置和最好记录。 */

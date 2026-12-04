@@ -24,13 +24,14 @@ describe('practice catalog', () => {
   it('links capture rescue to the lesson that compares capture and extension', () => {
     expect(PRACTICE_ITEMS.filter((item) => item.group === '提子').map((item) => item.related.id)).toEqual([...Array(4).fill('survival/escape-guided'), 'capture/net-guided', 'capture/connection-guided'])
   })
-  it('skips independent completions, wraps, and still recommends assisted attempts', () => {
+  it('moves forward within the catalog and recommends earlier assisted attempts from the list', () => {
     const progress = { ...emptyLearningProgress(), completed: allIndependent }
     expect(nextPracticeItem(progress)).toBeUndefined()
     for (const mode of ['hint', 'retry', 'demo'] as const) {
       const partial = { ...progress, completed: { ...allIndependent, [PRACTICE_ITEMS[0].id]: mode } }
-      expect(nextPracticeItem(partial, PRACTICE_ITEMS[9].id)).toBe(PRACTICE_ITEMS[0])
-      expect(nextPracticeItem(partial, PRACTICE_ITEMS[0].id)).toBe(PRACTICE_ITEMS[0])
+      expect(nextPracticeItem(partial)).toBe(PRACTICE_ITEMS[0])
+      expect(nextPracticeItem(partial, PRACTICE_ITEMS[9].id)).toBeUndefined()
+      expect(nextPracticeItem(partial, PRACTICE_ITEMS[0].id)).toBeUndefined()
     }
     expect(nextPracticeItem(emptyLearningProgress(), PRACTICE_ITEMS[0].id)).toBe(PRACTICE_ITEMS[1])
     expect(nextPracticeItem(emptyLearningProgress(), 'unknown')).toBe(PRACTICE_ITEMS[0])
