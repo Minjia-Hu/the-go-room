@@ -1,5 +1,5 @@
 import { createGame, getCell, getGroup, pass, play, samePoint } from '../../engine'
-import type { GameState, MoveRecord, Point } from '../../engine'
+import type { Board, GameState, MoveRecord, Point } from '../../engine'
 import type { Match } from '../play/match'
 
 export const STORAGE_KEY = 'the-go-room.games.v1'
@@ -44,7 +44,7 @@ export function saveRecord(match: Match, id: string, endedAt: string): SavedGame
 function object(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
-function point(value: unknown): value is Point {
+export function isStoredPoint(value: unknown): value is Point {
   return object(value) && typeof value.x === 'number' && typeof value.y === 'number'
     && Number.isInteger(value.x) && Number.isInteger(value.y)
     && value.x >= 0 && value.x < 9 && value.y >= 0 && value.y < 9
@@ -61,7 +61,7 @@ export function replayRecord(value: unknown): GameReplay | null {
   const moves: StoredMove[] = []
   for (const move of value.moves) {
     if (!object(move)) return null
-    if (move.kind !== 'pass' && (move.kind !== 'play' || !point(move.point))) return null
+    if (move.kind !== 'pass' && (move.kind !== 'play' || !isStoredPoint(move.point))) return null
     const action: StoredMove = move.kind === 'pass' ? { kind: 'pass' } : { kind: 'play', point: { ...(move.point as Point) } }
     const result = action.kind === 'pass' ? pass(game) : play(game, action.point)
     if (!result.ok) return null
@@ -77,16 +77,23 @@ export function replayRecord(value: unknown): GameReplay | null {
     if (agreed.length !== agreedPasses || agreed[0]?.color !== 'black'
       || agreed.some((move) => move.kind !== 'pass')) return null
   }
+  const dead = readDeadGroups(game.board, value.dead)
+  if (!dead) return null
+  return { record: { id: value.id, endedAt: value.endedAt, moves, dead,
+    ...(agreedPasses ? { agreedPasses } : {}) }, frames }
+}
+
+export function readDeadGroups(board: Board, value: unknown): Point[] | null {
+  if (!Array.isArray(value) || value.length > board.cells.length) return null
   const dead: Point[] = []
-  for (const item of value.dead) {
-    if (!point(item) || getCell(game.board, item) === null || dead.some((p) => samePoint(p, item))) return null
+  for (const item of value) {
+    if (!isStoredPoint(item) || getCell(board, item) === null || dead.some((p) => samePoint(p, item))) return null
     dead.push({ x: item.x, y: item.y })
   }
   for (const p of dead) {
-    if (!getGroup(game.board, p)!.stones.every((stone) => dead.some((d) => samePoint(d, stone)))) return null
+    if (!getGroup(board, p)!.stones.every((stone) => dead.some((d) => samePoint(d, stone)))) return null
   }
-  return { record: { id: value.id, endedAt: value.endedAt, moves, dead,
-    ...(agreedPasses ? { agreedPasses } : {}) }, frames }
+  return dead
 }
 
 export function readGames(storage: GameStorage): SavedGame[] {

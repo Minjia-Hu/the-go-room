@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { InkMark } from './InkMark'
-import { openPracticeItem, type PracticeItem } from './lessons/practiceCatalog'
+import { openPracticeItem, type PracticeTarget } from './lessons/practiceCatalog'
 import { PracticePage } from './lessons/PracticePage'
 import { LearningPage } from './lessons/LearningPage'
 import { createLearningSession, openLearningUnit } from './lessons/learningSession'
@@ -10,6 +10,7 @@ import { currentLearningUnit, LEARNING_UNITS, emptyLearningProgress, readLearnin
 import type { LearningProgress } from './lessons/learningProgress'
 import { PlayPage } from './play/PlayPage'
 import { createPlaySession } from './play/session'
+import { loadActiveGame, saveActiveGame } from './play/autosave'
 import { readCoaching, writeCoaching } from './play/preferences'
 import type { Match } from './play/match'
 import { ReplayPage } from './replay/ReplayPage'
@@ -28,7 +29,7 @@ const NAV: readonly { page: Page; label: string; glyph: string }[] = [
 
 export function App() {
   const { page, lessonId, navigate } = usePage()
-  const [activePractice, setActivePractice] = useState<PracticeItem | null>(null)
+  const [activePractice, setActivePractice] = useState<PracticeTarget>(null)
   const [catalogVisit, setCatalogVisit] = useState(0)
   // 离开练习后，下次从导航或浏览器历史进入时先显示题目列表。
   if (page !== 'practice' && activePractice !== null) setActivePractice(null)
@@ -42,7 +43,15 @@ export function App() {
   })
   const [learning, setLearning] = useState(() => ({ ...createLearningSession(), progress: loadedLearning.progress }))
   const [learningMessage, setLearningMessage] = useState<string | null>(loadedLearning.message)
-  const [session, setSession] = useState(() => createPlaySession(Date.now()))
+  const [loadedGame] = useState(loadActiveGame)
+  const [session, setSession] = useState(loadedGame.session)
+  const [gameMessage, setGameMessage] = useState<string | null>(loadedGame.message)
+  const previousSession = useRef(session)
+  useLayoutEffect(() => {
+    if (previousSession.current === session) return
+    previousSession.current = session
+    setGameMessage(saveActiveGame(session))
+  }, [session])
   const [coaching, setCoaching] = useState(() => { try { return readCoaching(window.localStorage) } catch { return true } })
   const [preferenceMessage, setPreferenceMessage] = useState<string | null>(null)
   const [games, setGames] = useState<SavedGame[]>(() => {
@@ -83,10 +92,10 @@ export function App() {
     setLearning(next)
   }
 
-  function openPractice(item: PracticeItem | null) {
-    if (item) changeLearning(openPracticeItem(learning, item), false)
+  function openPractice(item: PracticeTarget) {
+    if (item && item !== 'mixed') changeLearning(openPracticeItem(learning, item), false)
     // 再练同一道题时也触发换题后的滚动定位。
-    setActivePractice(item && { ...item })
+    setActivePractice(item && item !== 'mixed' ? { ...item } : item)
     navigate('practice')
   }
 
@@ -111,7 +120,10 @@ export function App() {
     setStorageMessage(saved ? null : '棋谱未能保存到此浏览器。当前仍可复盘，刷新或关闭页面后本次棋谱会丢失。')
     setGames(next)
     setSelectedId(record.id)
-    setSession(createPlaySession(Date.now()))
+    const fresh = createPlaySession(Date.now())
+    // 棋谱写入失败时保留最后一次自动存档，避免同时丢失两份记录。
+    if (!saved) previousSession.current = fresh
+    setSession(fresh)
     navigate('replay')
   }
 
@@ -158,11 +170,14 @@ export function App() {
       </header>
       <main>
         {page === 'lessons' && <LearningPage catalogVisit={catalogVisit} onPractice={openPractice} session={learning} onChange={changeLearning} onPlay={() => navigate('play')}
+          activeMoves={session.match.game.history.length}
           storageMessage={learningMessage} onClear={clearLearning} />}
         {page === 'practice' && <PracticePage active={activePractice} onOpen={openPractice} session={learning} onChange={(next) => changeLearning(next, false)}
           onLesson={unit => changeLearning(openLearningUnit(learning, unit))}
           onPlay={() => navigate('play')} storageMessage={learningMessage} />}
-        {page === 'play' && <PlayPage session={session} onChange={setSession} onFinish={finish} coaching={coaching} onCoachingChange={changeCoaching} preferenceMessage={preferenceMessage} />}
+        {page === 'play' && <PlayPage session={session} onChange={setSession} onFinish={finish} coaching={coaching} onCoachingChange={changeCoaching}
+          saveMessage={gameMessage} restored={loadedGame.session.match.game === session.match.game && session.match.game.history.length > 0}
+          preferenceMessage={preferenceMessage} />}
         {page === 'replay' && <ReplayPage games={games} selectedId={selectedId} onSelect={setSelectedId} onPlay={() => navigate('play')} storageMessage={storageMessage} />}
       </main>
       <footer className="site-footer"><span>不急着赢，先看懂每一步。</span><InkMark size={22} /></footer>

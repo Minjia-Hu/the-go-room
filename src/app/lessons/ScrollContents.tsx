@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { LearningProgress } from './learningProgress'
-import { PRACTICE_GROUP_NUMBERS, PRACTICE_GROUPS, PRACTICE_ITEMS, type PracticeItem } from './practiceCatalog'
+import { PRACTICE_GROUP_NUMBERS, PRACTICE_GROUPS, PRACTICE_ITEMS, type PracticeTarget } from './practiceCatalog'
 import { PracticeItemButton } from './PracticeItemButton'
 
 export interface ScrollChapter {
@@ -16,10 +16,11 @@ interface Props {
   readonly initialOpen: number
   readonly completed: LearningProgress['completed']
   readonly onPlay: () => void
-  readonly onPractice: (item: PracticeItem | null) => void
+  readonly activeMoves?: number
+  readonly onPractice: (item: PracticeTarget) => void
 }
 
-export function ScrollContents({ chapters, initialOpen, completed, onPlay, onPractice }: Props) {
+export function ScrollContents({ chapters, initialOpen, completed, onPlay, onPractice, activeMoves }: Props) {
   const groups = PRACTICE_GROUPS.map((title, index) => {
     const items = PRACTICE_ITEMS.filter(item => item.group === title)
     return {
@@ -35,10 +36,15 @@ export function ScrollContents({ chapters, initialOpen, completed, onPlay, onPra
       <ScrollRow id="study" entries={chapters} initialOpen={initialOpen} />
     </section>
     <section className="scrolls" aria-label="练习分组">
-      <h2 className="scrolls__heading">练</h2>
+      <div className="practice-section-title">
+        <h2 className="scrolls__heading">练</h2>
+        <button className="text-button" onClick={() => onPractice('mixed')}>综合练习 · 三题 <span aria-hidden="true">→</span></button>
+      </div>
       <ScrollRow id="practice" entries={groups} initialOpen={0} />
     </section>
-    <div className="scrolls__end"><button className="text-button" onClick={onPlay}>去下一盘九路棋 <span aria-hidden="true">→</span></button></div>
+    <div className="scrolls__end"><button className="text-button" onClick={onPlay}>
+      {activeMoves ? `继续对局 · 已下 ${activeMoves} 手` : '去下一盘九路棋'} <span aria-hidden="true">→</span>
+    </button></div>
   </div>
 }
 

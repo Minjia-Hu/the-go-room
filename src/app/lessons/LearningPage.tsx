@@ -23,7 +23,7 @@ import { VolumeContents } from './VolumeContents'
 import { VolumeIndex } from './VolumeIndex'
 import { COURSE_VOLUMES, homeVolume, unitLocation, volumeFor } from './courseVolumes'
 import { ScrollContents } from './ScrollContents'
-import type { PracticeItem } from './practiceCatalog'
+import type { PracticeTarget } from './practiceCatalog'
 import type { ScrollChapter } from './ScrollContents'
 import { ENDGAME_LESSONS } from '../../content/endgame'
 import { EndgamePage } from './EndgamePage'
@@ -35,14 +35,15 @@ import { IndependentPage } from './IndependentPage'
 
 interface Props {
   readonly catalogVisit?: number
-  readonly onPractice: (item: PracticeItem | null) => void
+  readonly activeMoves?: number
+  readonly onPractice: (item: PracticeTarget) => void
   readonly session: LearningSession
   readonly onChange: (next: LearningSession) => void
   readonly onPlay: () => void
   readonly onClear?: () => void
   readonly storageMessage?: string | null
 }
-export function LearningPage({ onPractice, catalogVisit, session, onChange, onPlay, onClear, storageMessage }: Props) {
+export function LearningPage({ onPractice, catalogVisit, session, onChange, onPlay, onClear, storageMessage, activeMoves }: Props) {
   const completed = session.progress.completed
   const currentUnit = currentLearningUnit(session)
   const returningToCatalog = useRef(false)
@@ -109,9 +110,9 @@ export function LearningPage({ onPractice, catalogVisit, session, onChange, onPl
           <HeroExercise onStart={next ? () => onChange(openLearningUnit(session, next)) : startRules}
             resumeLabel={next && `${allDone ? '回看最近一课' : '继续学习'} · ${unitLocation(next)}`} />
         </div>
-        <ScrollContents key={catalogVisit} onPractice={onPractice} completed={completed} chapters={chapters} initialOpen={current} onPlay={onPlay} />
+        <ScrollContents key={catalogVisit} onPractice={onPractice} completed={completed} chapters={chapters} initialOpen={current} onPlay={onPlay} activeMoves={activeMoves} />
         <LearningProgressPanel progress={session.progress} onContinue={(unit) => onChange(openLearningUnit(session, unit))} onClear={onClear} />
-        <p className="muted small archive-note">切换页面保留当前练习和对局。课程完成记录与学习位置保存在此浏览器；刷新后题目从头开始，进行中的对局不保留，已完成棋谱仍可复盘。</p>
+        <p className="muted small archive-note">学习进度和棋局保存在此浏览器。刷新后题目从头开始，点「弈」可继续上次的对局。</p>
       </section>
     </>
   }

@@ -19,9 +19,9 @@ Interactive lessons, practice problems, a simple computer opponent, and game rev
 | Section | What you can do |
 | --- | --- |
 | **Learn · 学** | Six chapters take you from the rules to saving your own stones and capturing your opponent’s. Learn about territory, the endgame, and 9×9 strategy, then play through a complete annotated game. |
-| **Practice · 练** | Practice spotting danger, escaping, capturing, connecting, making two eyes, choosing what to do first, and defending against ladders. Find problems you have not yet completed independently, or return to a related lesson. |
+| **Practice · 练** | Practice spotting danger, escaping, capturing, connecting, making two eyes, choosing what to do first, and defending against ladders. Mixed practice draws three positions from a pool of twelve. Play before seeing the theme. The round score is separate from lesson and practice progress. |
 | **Play · 弈** | Play 9×9 Go against a simple computer opponent. Coaching is on by default: try a move, inspect its local consequences, then confirm. Retry the most recent round, mark dead stones, and score the game. |
-| **Review · 复** | Keep the ten most recent completed games and replay them move by move, with explanations of rule events such as captures, ko, and the end of the game. |
+| **Review · 复** | Keep the ten most recent completed games and replay them with the arrow keys or slider, with explanations of rule events such as captures, ko, and the end of the game. |
 
 The home page puts the course catalog above the practice catalog. Each chapter lists its lessons, with Go terms alongside the titles. For example, the lesson on blocking an escape introduces the net (枷吃). Open the term in the lesson to read its definition. The chapter menu stays open as you switch lessons or select a companion exercise.
 
@@ -74,7 +74,7 @@ The `dist/` output can be served by a static hosting service. See the [deploymen
 
 Games use a 9×9 board, Chinese area scoring, 7.5 komi for White, and positional superko: a move may not recreate an earlier board position.
 
-Learning records, your place in the lessons, and completed games are saved in the current browser. The site opens on the home page, where returning learners can choose to continue. Refreshing a lesson returns to the beginning of that same lesson or problem; refreshing Practice returns to its list. Steps within a problem and games in progress do not survive a refresh.
+Learning records, your place in the lessons, and completed games are saved in the current browser. The site opens on the home page, where returning learners can choose to continue. Refreshing a lesson returns to the beginning of that same lesson or problem; refreshing Practice returns to its list. Steps within a problem reset on refresh. One game in progress is saved automatically in this browser, including confirmed moves, passes and dead stone markings. Open Play to resume. Unconfirmed previews are discarded. Restarting or finishing the game clears the autosave.
 
 Clearing browser data removes these records. Account sync and SGF import/export are not currently supported.
 

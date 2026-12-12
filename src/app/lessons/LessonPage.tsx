@@ -1,4 +1,5 @@
 import { LessonFeedback } from './LessonFeedback'
+import { LessonNextActions } from './LessonNextActions'
 import { useState } from 'react'
 import type { Lesson } from '../../content/lessons'
 import { Board } from '../board/Board'
@@ -28,7 +29,11 @@ export function LessonPage({ lessons, onFinish, progress, onProgress, onSurvival
   }
   return (
     <BoardLayout
-      primary={step?.kind === 'variation' && <button className="button" onClick={() => update({ index, run: beginVariation(run) })}>{step.button}</button>}
+      primary={done ? <LessonNextActions
+        nextLabel={!isLast ? '下一课' : onSurvival ? '下一章 · 保住自己的棋 →' : '去对局'}
+        onNext={!isLast ? () => goTo(index + 1) : onSurvival ?? onFinish}
+        onPlay={isLast && onSurvival ? onFinish : undefined} playLabel="直接开始陪练" />
+        : step?.kind === 'variation' && <button className="button" onClick={() => update({ index, run: beginVariation(run) })}>{step.button}</button>}
       feedback={run.message && <LessonFeedback message={run.message?.text ?? null} kind={run.message?.kind} />}
       heading={<>
         <p className="eyebrow">第 {index + 1} 课</p>
@@ -38,7 +43,7 @@ export function LessonPage({ lessons, onFinish, progress, onProgress, onSurvival
             <p className="step-label">第 {run.stepIndex + 1} 步 / 共 {lesson.steps.length} 步</p>
             <p className="turn">{step.goal}</p>
           </div>
-        ) : <p className="turn">这一课完成了，看看原因再继续。</p>}
+        ) : null}
       </>}
       board={<>
         <Board
@@ -63,27 +68,10 @@ export function LessonPage({ lessons, onFinish, progress, onProgress, onSurvival
             />
           ))}
         </ol>
-        {(lesson.id !== 'ko' || run.stepIndex === 0) && <p className="muted">{lesson.intro}</p>}
+        {!done && (lesson.id !== 'ko' || run.stepIndex === 0) && <p className="muted">{lesson.intro}</p>}
         {lesson.id === 'suicide' && onRuleSequence && <button className="text-button" onClick={onRuleSequence}>对照看：一只眼和两只眼</button>}
 
-        <p>
-          {done && !isLast && (
-            <button type="button" className="button" onClick={() => goTo(index + 1)}>
-              下一课
-            </button>
-          )}
-          {done && isLast && (
-            <>
-              {onSurvival && <button type="button" className="button" onClick={onSurvival}>下一章 · 保住自己的棋 →</button>}{' '}
-              <button type="button" className={onSurvival ? 'button button--ghost' : 'button'} onClick={onFinish}>
-                {onSurvival ? '直接开始陪练' : '去对局'}
-              </button>
-            </>
-          )}{' '}
-          <button type="button" className="button button--ghost" onClick={() => goTo(index)}>
-            重来本课
-          </button>
-        </p>
+        <div className="restart"><button type="button" className="text-button" onClick={() => goTo(index)}>重来本课</button></div>
       </BoardLayout>
   )
 }

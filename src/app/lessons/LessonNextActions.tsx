@@ -1,3 +1,5 @@
+import { lessonTitleParts } from './lessonTerms'
+
 export interface LessonNextProps {
   readonly nextLabel: string
   readonly onNext: () => void
@@ -13,8 +15,14 @@ export function LessonNextActions({ nextLabel, onNext, onTry, onPlay, preferTry,
   const practice = onTry && { label: tryLabel, action: onTry }
   const [primary, secondary] = preferTry && practice ? [practice, forward] : [forward, practice]
   return <div className="actions next-lesson">
-    <button className="button" onClick={primary.action}>{primary.label}</button>
-    {secondary && <button className="button button--ghost" onClick={secondary.action}>{secondary.label}</button>}
+    <NextButton {...primary} />
+    {secondary && <NextButton {...secondary} secondary />}
     {onPlay && <button className="button button--ghost" onClick={onPlay}>{playLabel}</button>}
   </div>
+}
+
+function NextButton({ label, action, secondary }: { label: string; action: () => void; secondary?: boolean }) {
+  const { name, term } = lessonTitleParts(label.replace(/ →$/u, ''))
+  return <button className={secondary ? 'button button--ghost' : 'button'} onClick={action}
+    aria-label={term ? label : undefined}>{term ? name + (label.endsWith(' →') ? ' →' : '') : label}</button>
 }

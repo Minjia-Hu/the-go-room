@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Board } from '../board/Board'
 import type { BoardMark } from '../board/marks'
 import { ScorePanel } from '../scoring/ScorePanel'
@@ -19,6 +19,19 @@ function ReplayBoard({ replay }: { readonly replay: GameReplay }) {
   const end = frames.length - 1
   const [step, setStep] = useState(end)
   const [region, setRegion] = useState<number | null>(null)
+  useEffect(() => {
+    function stepThrough(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.metaKey || event.ctrlKey || event.shiftKey) return
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return
+      if (event.target instanceof HTMLElement && (event.target.isContentEditable ||
+        event.target.closest('input, select, textarea, [role="slider"]'))) return
+      event.preventDefault()
+      const delta = event.key === 'ArrowLeft' ? -1 : 1
+      setStep(current => Math.max(0, Math.min(end, current + delta)))
+    }
+    window.addEventListener('keydown', stepThrough)
+    return () => window.removeEventListener('keydown', stepThrough)
+  }, [end])
   const frame = frames[step]
   const last = frame.history.at(-1)
   const view = useMemo(() => scoringView(frames[end].board, record.dead, frames[end].komi), [frames, end, record.dead])
@@ -39,11 +52,11 @@ function ReplayBoard({ replay }: { readonly replay: GameReplay }) {
         ? `${last?.color === 'black' ? '黑方' : '白方'}按约定停一手，双方同意数子。` : moveDescription(last)}</p>
       <div className="replay-controls" aria-label="回放控制">
         <button className="button button--ghost" type="button" disabled={step === 0} onClick={() => setStep(0)}>跳到开头</button>
-        <button className="button button--ghost" type="button" disabled={step === 0} onClick={() => setStep(step - 1)}>上一步</button>
-        <button className="button button--ghost" type="button" disabled={atEnd} onClick={() => setStep(step + 1)}>下一步</button>
+        <button className="button button--ghost" type="button" aria-keyshortcuts="ArrowLeft" disabled={step === 0} onClick={() => setStep(step - 1)}>上一步</button>
+        <button className="button button--ghost" type="button" aria-keyshortcuts="ArrowRight" disabled={atEnd} onClick={() => setStep(step + 1)}>下一步</button>
         <button className="button button--ghost" type="button" disabled={atEnd} onClick={() => setStep(end)}>跳到结尾</button>
       </div>
-      <label className="replay-slider">回放进度<input type="range" min={0} max={end} value={step} onChange={(event) => setStep(Number(event.target.value))} /></label>
+      <label className="replay-slider">回放进度<span className="replay-keys" aria-hidden="true">← → 逐手回看</span><input type="range" min={0} max={end} value={step} onChange={(event) => setStep(Number(event.target.value))} /></label>
       {atEnd && <>
         {record.agreedPasses && <p className="message message--hint">本盘由双方同意数子结束，电脑按约定接受，没有自动判断死活。</p>}
         <ScorePanel view={view} selected={region} onSelect={setRegion} deadCount={record.dead.length} />
@@ -68,7 +81,7 @@ export function ReplayPage({ games, selectedId, onSelect, onPlay, storageMessage
         </select>
       </label>
       <ReplayBoard key={selected.id} replay={replay} />
-      <p className="muted small archive-note">此浏览器最多保存最近 10 盘；清除浏览器数据会删除棋谱。正在进行的对局刷新后不会保留。</p>
+      <p className="muted small archive-note">此浏览器保留最近 10 盘棋谱。清除浏览器数据会删除棋谱。</p>
     </> : <div className="panel"><p>还没有已完成的棋谱。先和电脑下一盘，确认数子后就能在这里回看。</p></div>}
   </section>
 }

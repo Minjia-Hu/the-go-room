@@ -3,7 +3,8 @@ import { useLayoutEffect, useRef } from 'react'
 import type { LearningSession } from './learningSession'
 import type { LearningUnit } from './learningProgress'
 import { PRACTICE_GROUP_NUMBERS, PRACTICE_GROUPS, PRACTICE_ITEMS, nextPracticeItem } from './practiceCatalog'
-import type { PracticeItem } from './practiceCatalog'
+import type { PracticeItem, PracticeTarget } from './practiceCatalog'
+import { MixedPractice } from './MixedPractice'
 import { DeadCheckPage } from './DeadCheckPage'
 import { LadderDefensePage } from './LadderDefensePage'
 import { PriorityPage } from './PriorityPage'
@@ -14,8 +15,8 @@ import { PracticeItemButton } from './PracticeItemButton'
 import { DirectoryToolbar } from './DirectoryToolbar'
 
 interface Props {
-  readonly active: PracticeItem | null
-  readonly onOpen: (item: PracticeItem | null) => void
+  readonly active: PracticeTarget
+  readonly onOpen: (item: PracticeTarget) => void
   readonly session: LearningSession
   readonly onChange: (session: LearningSession) => void
   readonly onLesson: (unit: LearningUnit) => void
@@ -39,6 +40,7 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
   }
   const completed = session.progress.completed
   const notice = storageMessage && <p className="message message--hint" role="alert">{storageMessage}</p>
+  if (active === 'mixed') return <MixedPractice onExit={returnToHub} />
   if (active) {
     const next = nextPracticeItem(session.progress, active.id)
     const onNext = () => next ? onOpen(next) : returnToHub()
@@ -86,6 +88,7 @@ export function PracticePage({ active, onOpen, session, onChange, onLesson, onPl
       <h2 id="practice-title" ref={hubTitle} tabIndex={-1}>全部练习</h2>
       <div className="practice-progress">
         <span>独立完成 <strong>{count} / {PRACTICE_ITEMS.length}</strong></span>
+        <button className="text-button" onClick={() => onOpen('mixed')}>综合练习 · 三题</button>
         {next ? <button className="button" onClick={() => onOpen(next)} title="优先练习尚未独立完成的题">练一道</button>
           : <button className="button" onClick={onPlay}>去弈下一盘</button>}
       </div>

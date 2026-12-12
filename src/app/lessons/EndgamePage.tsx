@@ -36,7 +36,7 @@ export function EndgamePage({ run, onChange, onNext, isLast, onStrategy, onTry, 
         {lesson.id === 'count' && <button className="text-button hint-button" type="button" onClick={() => onChange(countHint(run))}>帮我数一遍</button>}
       </form>}
       {lesson.id === 'komi' && run.step === 1 && !done && <div className="study-question"><h3>比较最终分数，谁赢了？</h3><div className="actions"><button className="button button--ghost" onClick={() => onChange(answerWinner(run, 'black'))}>黑方赢</button><button className="button button--ghost" onClick={() => onChange(answerWinner(run, 'white'))}>白方赢</button></div></div>}
-      {done && !territoryDone ? <p className="turn">本课完成，再看看计分的原因。</p> : lesson.id === 'ending' && <p className="turn">{run.game.phase === 'playing' ? `轮到${run.game.toPlay === 'black' ? '黑' : '白'}棋，试着停一手。` : '点圈出的白棋标记死子，再确认数子。'}</p>}</>}
+      {!done && lesson.id === 'ending' && <p className="turn">{run.game.phase === 'playing' ? `轮到${run.game.toPlay === 'black' ? '黑' : '白'}棋，试着停一手。` : '点圈出的白棋标记死子，再确认数子。'}</p>}</>}
       board={<>
       <Board board={view.board} marks={view.marks} disabled={!canPick} onPointClick={(point) => onChange(selectEndgame(run, point))} />
       <p className={`board-caption${run.demo ? ' board-caption--notice' : ''}`}>{run.demo ? '独立提子演示 · 不改变本题的停手记录和死子标记' : lesson.id === 'ending' ? done ? '已移除约定的死子 · 按剩余棋子与空点数子' : '教学局面 · 圈出的白子待双方确认，其余棋子已确认活着' : '已确认活棋的教学终局 · 中盘不能照颜色直接判定归属'}</p>
@@ -56,7 +56,7 @@ export function EndgamePage({ run, onChange, onNext, isLast, onStrategy, onTry, 
         <p>{showKomi ? `白方最终：${score.white} + ${score.komi} = ${score.white + score.komi} 分` : lesson.id === 'count' ? '这里先看盘面分。下一课再加上白方的贴目。' : `白方另加 ${score.komi} 分贴目；棋盘上不用增加棋子。`}</p>
         {done && showKomi && <p className="turn">{score.winner === 'black' ? '黑' : '白'}方胜，领先 {score.margin} 分。</p>}
       </div>}
-      {done && <>{!territoryDone && <p className="small">{run.assisted ? '借助提示完成。可以重来一次，自己数数。' : '本课完成。再看一眼棋盘，把原因和结果连起来。'}</p>}<LessonNextActions
+      {done && <>{run.assisted && <p className="small">借助提示完成</p>}<LessonNextActions
         nextLabel={isLast ? onStrategy ? '学习九路策略' : '开始一盘陪练' : '继续下一课'} onNext={isLast && onStrategy ? onStrategy : onNext}
         onTry={isLast ? onTry : undefined} tryLabel="自己试试 · 数子前，哪块棋该拿掉？" preferTry={run.sawCaptureDemo && !practiceIndependent}
         onPlay={isLast && onStrategy ? onNext : undefined} playLabel="开始一盘陪练" /></>}
